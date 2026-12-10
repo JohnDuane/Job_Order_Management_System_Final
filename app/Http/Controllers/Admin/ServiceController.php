@@ -14,12 +14,29 @@ class ServiceController extends Controller
     /**
      * Display all services.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $services = Service::orderBy('service_name')->get();
+        $search = trim($request->input('search', ''));
+        $sort   = $request->input('sort', 'name-asc');
+
+        $services = Service::query()
+            ->when($search !== '', fn ($q) =>
+                $q->where('service_name', 'like', "%{$search}%")
+            )
+            ->when($sort === 'name-desc',  fn ($q) => $q->orderBy('service_name', 'desc'))
+            ->when($sort === 'price-asc',  fn ($q) => $q->orderBy('price', 'asc'))
+            ->when($sort === 'price-desc', fn ($q) => $q->orderBy('price', 'desc'))
+            ->when(! in_array($sort, ['name-desc', 'price-asc', 'price-desc']), function ($q) use (&$sort) {
+                $sort = 'name-asc';
+                $q->orderBy('service_name', 'asc');
+            })
+            ->paginate(8)
+            ->withQueryString();
 
         return view('admin.services', [
             'services' => $services,
+            'search'   => $search,
+            'sort'     => $sort,
         ]);
     }
 

@@ -283,24 +283,58 @@ class JobOrderController extends Controller
             'remarks' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        DB::transaction(function () use ($jobOrder, $data) {
+        $autoAssignedTo = null;   // will hold the mechanic's name if we auto-assign
+
+        DB::transaction(function () use ($jobOrder, $data, &$autoAssignedTo) {
+
+            // 1. Record the approval (unchanged)
             JobOrderApproval::create([
                 'job_order_id' => $jobOrder->job_order_id,
-                'approved_by' => auth()->id(),
-                'status' => 'approved',
-                'remarks' => $data['remarks'] ?? null,
-                'action_date' => now()->toDateString(),
+                'approved_by'  => auth()->id(),
+                'status'       => 'approved',
+                'remarks'      => $data['remarks'] ?? null,
+                'action_date'  => now()->toDateString(),
             ]);
 
+            // 2. Decide the new status
+            $newStatus = 'approved';
+
+            // 3. Auto-assign if a mechanic created this job order
+            $creator = $jobOrder->creator;
+
+            if ($creator && $creator->isMechanic()) {
+
+                $staff = Staff::where('user_id', $creator->id)->first();
+
+                if ($staff) {
+                    JobOrderAssignment::firstOrCreate(
+                        [
+                            'job_order_id' => $jobOrder->job_order_id,
+                            'staff_id'     => $staff->staff_id,
+                        ],
+                        [
+                            'assigned_by'   => auth()->id(),
+                            'assigned_date' => now()->toDateString(),
+                            'remarks'       => null,
+                        ]
+                    );
+
+                    $newStatus      = 'assigned';
+                    $autoAssignedTo = $creator->name;
+                }
+            }
+
+            // 4. Update the job order
             $jobOrder->update([
-                'status' => 'approved',
+                'status'  => $newStatus,
                 'remarks' => $data['remarks'] ?? $jobOrder->remarks,
             ]);
         });
 
         return back()->with('approval_success', [
-            'job_order_id' => $jobOrder->job_order_id,
-            'code' => $jobOrder->code,
+            'job_order_id'     => $jobOrder->job_order_id,
+            'code'             => $jobOrder->code,
+            'auto_assigned_to' => $autoAssignedTo,
         ]);
     }
 

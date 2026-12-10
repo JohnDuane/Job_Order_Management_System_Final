@@ -284,8 +284,8 @@
                                                             </p>
 
                                                             <p class="mt-1 text-sm leading-5 text-gray-700">
-                                                                Approving this job order will allow it to be assigned
-                                                                to a mechanic.
+                                                                Approving this job order will make it available for assignment.
+                                                                If it was created by a mechanic, it will be assigned to them automatically.
                                                             </p>
                                                         </div>
 
@@ -1195,20 +1195,41 @@
 
                                 <div class="flex items-start gap-3">
 
-                                    <i class="ti ti-user-plus mt-0.5 text-xl text-gray-500"></i>
+                                    @if (session('approval_success.auto_assigned_to'))
 
-                                    <div>
+                                        <i class="ti ti-user-check mt-0.5 text-xl text-gray-500"></i>
 
-                                        <p class="text-sm font-medium text-gray-900">
-                                            Would you like to assign a mechanic?
-                                        </p>
+                                        <div>
+                                            <p class="text-sm font-medium text-gray-900">
+                                                Mechanic assigned automatically
+                                            </p>
 
-                                        <p class="mt-1 text-sm leading-5 text-gray-500">
-                                            This approved job order is now ready to be assigned
-                                            to a mechanic.
-                                        </p>
+                                            <p class="mt-1 text-sm leading-5 text-gray-500">
+                                                This job order was created by
+                                                <span class="font-medium text-gray-700">
+                                                    {{ session('approval_success.auto_assigned_to') }}
+                                                </span>,
+                                                so it has been assigned to them. You can still change
+                                                or add mechanics if needed.
+                                            </p>
+                                        </div>
 
-                                    </div>
+                                    @else
+
+                                        <i class="ti ti-user-plus mt-0.5 text-xl text-gray-500"></i>
+
+                                        <div>
+                                            <p class="text-sm font-medium text-gray-900">
+                                                Would you like to assign a mechanic?
+                                            </p>
+
+                                            <p class="mt-1 text-sm leading-5 text-gray-500">
+                                                This approved job order is now ready to be assigned
+                                                to a mechanic.
+                                            </p>
+                                        </div>
+
+                                    @endif
 
                                 </div>
 
@@ -1227,9 +1248,8 @@
                                     px-4 py-2.5 text-sm font-medium
                                     text-gray-700 transition hover:bg-gray-50"
                             >
-                                Not now
+                                {{ session('approval_success.auto_assigned_to') ? 'Close' : 'Not now' }}
                             </button>
-
 
                             @if(session('approval_success'))
 
@@ -1244,7 +1264,7 @@
                                         text-white transition hover:bg-gray-800"
                                 >
                                     <i class="ti ti-user-plus"></i>
-                                    Assign mechanic
+                                    {{ session('approval_success.auto_assigned_to') ? 'Change mechanic' : 'Assign mechanic' }}
                                 </a>
 
                             @endif

@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\JobOrderPdfController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('welcome'));
@@ -76,5 +77,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+//FOR PDF
+Route::get('/admin/job-orders/{jobOrder}/pdf', [JobOrderPdfController::class, 'show'])
+    ->name('admin.job-orders.pdf');
 
 require __DIR__.'/auth.php';

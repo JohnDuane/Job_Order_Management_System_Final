@@ -941,16 +941,15 @@
                             </button>
 
                             {{-- Print --}}
-                            <button
-                                type="button"
-                                onclick="window.print()"
-                                class="inline-flex items-center gap-2 rounded-lg
-                                    bg-black px-4 py-2.5 text-sm font-medium
-                                    text-white transition hover:bg-gray-800"
+                            <a
+                                :href="'{{ url('/admin/job-orders') }}/' + selectedJob + '/pdf'"
+                                target="_blank"
+                                class="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2.5
+                                    text-sm font-medium text-white transition hover:bg-gray-800"
                             >
                                 <i class="ti ti-printer"></i>
                                 Download PDF to Print
-                            </button>
+                            </a>
                             
 
                         </div>

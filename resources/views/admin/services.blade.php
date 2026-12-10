@@ -32,92 +32,72 @@
 
 
                 {{-- Search + Filter --}}
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <form method="GET" action="{{ route('admin.services') }}"
+                    class="my-6 flex flex-col gap-3 sm:flex-row sm:items-center">
 
-                    {{-- Search --}}
-                    <div class="relative max-w-sm flex-1">
-
-                        <i
-                            class="ti ti-search absolute left-3 top-1/2
-                                -translate-y-1/2 text-gray-400"></i>
-
-                        <input type="text" id="serviceSearch" placeholder="Search services..."
-                            class="w-full rounded-lg border border-gray-200
-                                py-2 pl-9 pr-3 text-sm
-                                focus:border-gray-300
-                                focus:outline-none
-                                focus:ring-2 focus:ring-gray-100">
-
+                    <div class="relative w-full sm:max-w-md">
+                        <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" name="search" value="{{ $search }}"
+                            placeholder="Search services..."
+                            class="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm
+                                text-gray-900 placeholder:text-gray-400 focus:border-gray-300
+                                focus:outline-none focus:ring-2 focus:ring-gray-100">
                     </div>
 
+                    <button type="submit"
+                        class="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-900
+                            px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gray-800">
+                        <i class="ti ti-search"></i>
+                        Search
+                    </button>
 
-                    {{-- Filter --}}
                     <div class="relative" x-data="{ open: false }">
-
-                        <button type="button" @click="open = !open" @click.outside="open = false"
-                            class="inline-flex w-full items-center justify-center
-                                gap-2 rounded-lg border border-gray-200
-                                bg-white px-3 py-2 text-sm text-gray-600
-                                transition hover:bg-gray-50
-                                sm:w-auto">
-
+                        <button type="button" @click="open = !open"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-lg border
+                                border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-600 transition
+                                hover:bg-gray-50 sm:w-auto">
                             <i class="ti ti-filter text-base"></i>
-
-                            Filter
-
+                            <span>Filter</span>
                             <i class="ti ti-chevron-down text-xs transition-transform"
                                 :class="{ 'rotate-180': open }"></i>
-
                         </button>
 
-
-                        {{-- Filter Dropdown --}}
-                        <div x-show="open" x-transition x-cloak
-                            class="absolute right-0 z-20 mt-2 w-48
-                                rounded-xl border border-gray-200
-                                bg-white p-2 shadow-lg">
+                        <div x-show="open" x-cloak x-transition @click.outside="open = false"
+                            class="absolute left-0 z-30 mt-2 w-52 rounded-xl border border-gray-200
+                                bg-white p-2 shadow-lg sm:left-auto sm:right-0">
 
                             <p class="px-3 py-2 text-xs font-medium uppercase tracking-wide text-gray-400">
-                                Sort / Filter
+                                Sort services
                             </p>
 
-                            <button type="button" onclick="sortServices('name-asc')" @click="open = false"
-                                class="flex w-full items-center gap-3 rounded-lg
-                                    px-3 py-2 text-sm text-gray-700
-                                    transition hover:bg-gray-50">
-                                <i class="ti ti-sort-ascending text-base text-gray-400"></i>
-                                A–Z
-                            </button>
+                            @foreach ([
+                                'name-asc'   => ['A–Z',      'ti-sort-ascending'],
+                                'name-desc'  => ['Z–A',      'ti-sort-descending'],
+                                'price-asc'  => ['Low–High', 'ti-sort-ascending'],
+                                'price-desc' => ['High–Low', 'ti-sort-descending'],
+                            ] as $value => [$label, $icon])
+                                <button type="submit" name="sort" value="{{ $value }}"
+                                    class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm
+                                        text-gray-700 transition hover:bg-gray-50">
+                                    <i class="ti {{ $icon }} text-base text-gray-400"></i>
+                                    <span>{{ $label }}</span>
+                                    @if ($sort === $value)
+                                        <i class="ti ti-check ml-auto text-sm text-gray-700"></i>
+                                    @endif
+                                </button>
+                            @endforeach
 
-                            <button type="button" onclick="sortServices('name-desc')" @click="open = false"
-                                class="flex w-full items-center gap-3 rounded-lg
-                                    px-3 py-2 text-sm text-gray-700
-                                    transition hover:bg-gray-50">
-                                <i class="ti ti-sort-descending text-base text-gray-400"></i>
-                                Z–A
-                            </button>
+                            <div class="my-1 border-t border-gray-100"></div>
 
-                            <button type="button" onclick="sortServices('price-asc')" @click="open = false"
-                                class="flex w-full items-center gap-3 rounded-lg
-                                    px-3 py-2 text-sm text-gray-700
-                                    transition hover:bg-gray-50">
-                                <i class="ti ti-sort-ascending text-base text-gray-400"></i>
-                                Low-High
-                            </button>
-
-                            <button type="button" onclick="sortServices('price-desc')" @click="open = false"
-                                class="flex w-full items-center gap-3 rounded-lg
-                                    px-3 py-2 text-sm text-gray-700
-                                    transition hover:bg-gray-50">
-                                <i class="ti ti-sort-descending text-base text-gray-400"></i>
-                                High-Low
-                            </button>
-
+                            <a href="{{ route('admin.services') }}"
+                                class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm
+                                    text-gray-500 transition hover:bg-gray-50">
+                                <i class="ti ti-refresh text-base text-gray-400"></i>
+                                Reset
+                            </a>
                         </div>
-
                     </div>
-
-                </div>
+                </form>
 
 
                 {{-- Services --}}
@@ -472,95 +452,15 @@
 
                 </div>
 
+                {{-- Pagination --}}
+                <div class="mt-5">
+                    {{ $services->links() }}
+                </div>
+
             </main>
 
         </div>
 
     </div>
-
-
-    {{-- Search + Sorting Script --}}
-    <script>
-        const searchInput = document.getElementById('serviceSearch');
-
-        if (searchInput) {
-
-            searchInput.addEventListener('input', function() {
-
-                const search = this.value.toLowerCase().trim();
-
-                const services = document.querySelectorAll('.service-item');
-
-                services.forEach(function(service) {
-
-                    const name = service.dataset.name;
-
-                    if (name.includes(search)) {
-                        service.classList.remove('hidden');
-                    } else {
-                        service.classList.add('hidden');
-                    }
-
-                });
-
-            });
-
-        }
-
-
-        function sortServices(type) {
-
-            const list = document.getElementById('serviceList');
-
-            if (!list) {
-                return;
-            }
-
-            const services = Array.from(
-                list.querySelectorAll('.service-item')
-            );
-
-            services.sort(function(a, b) {
-
-                if (type === 'name-asc') {
-
-                    return a.dataset.name.localeCompare(
-                        b.dataset.name
-                    );
-
-                }
-
-                if (type === 'name-desc') {
-
-                    return b.dataset.name.localeCompare(
-                        a.dataset.name
-                    );
-
-                }
-
-                if (type === 'price-asc') {
-
-                    return Number(a.dataset.price) -
-                        Number(b.dataset.price);
-
-                }
-
-                if (type === 'price-desc') {
-
-                    return Number(b.dataset.price) -
-                        Number(a.dataset.price);
-
-                }
-
-                return 0;
-
-            });
-
-            services.forEach(function(service) {
-                list.appendChild(service);
-            });
-
-        }
-    </script>
 
 </x-app-layout>
