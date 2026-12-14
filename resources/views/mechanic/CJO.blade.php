@@ -30,26 +30,6 @@
                 </div>
 
 
-                {{-- Validation Errors --}}
-                @if ($errors->any())
-
-                    <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-
-                        <b>Please correct the following:</b>
-
-                        <ul class="mt-1 list-disc pl-5">
-
-                            @foreach ($errors->all() as $e)
-                                <li>{{ $e }}</li>
-                            @endforeach
-
-                        </ul>
-
-                    </div>
-
-                @endif
-
-
                 {{-- Form --}}
                 <form
                     x-ref="jobOrderForm"

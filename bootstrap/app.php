@@ -1,7 +1,8 @@
 <?php
 
-use App\Http\Middleware\SetTeamUrlDefaults;
+use App\Http\Middleware\PreventAuthenticatedPageCaching;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\SetTeamUrlDefaults;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SetTeamUrlDefaults::class,
+            PreventAuthenticatedPageCaching::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

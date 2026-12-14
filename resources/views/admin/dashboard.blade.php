@@ -21,9 +21,6 @@
                         </p>
                     </div>
 
-                    <p class="text-xs text-gray-400">
-                        Overview of your shop
-                    </p>
 
                 </div>
 

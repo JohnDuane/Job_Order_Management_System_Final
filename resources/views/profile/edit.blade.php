@@ -8,6 +8,15 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Profile') }}
             </h2>
+
+            <a href="{{ route('dashboard') }}"
+                class="ml-auto inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:ring-2 focus:ring-indigo-500">
+                <svg aria-hidden="true" class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0 7-7M3 12h18" />
+                </svg>
+                {{ __('Back') }}
+            </a>
+        </div>
     </x-slot>
 
     <div class="py-12">

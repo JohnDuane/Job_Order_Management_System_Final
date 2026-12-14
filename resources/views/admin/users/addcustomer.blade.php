@@ -279,7 +279,7 @@
 
 
     {{-- Success Modal --}}
-@if (session('success'))
+@if (session('success') && session('customer_id'))
 
     <div
         x-data="{ show: true }"
