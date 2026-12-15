@@ -124,7 +124,7 @@
                         </div>
 
                         <p class="text-2xl font-medium mt-2">
-                            {{ \App\Models\JobOrder::where('status', 'pending_approval')->count() }}
+                            {{ $jobStatusData['pending_approval'] }}
                         </p>
 
                         <p class="text-xs text-gray-400 mt-1">
@@ -143,7 +143,7 @@
                     {{-- Job Order Activity --}}
                     <div class="xl:col-span-2 bg-white border border-gray-200 rounded-xl p-5">
 
-                        <div class="flex items-start justify-between mb-5">
+                        <div class="flex flex-wrap items-start justify-between gap-y-2 mb-5">
 
                             <div>
                                 <p class="font-medium">
@@ -151,11 +151,11 @@
                                 </p>
 
                                 <p class="text-xs text-gray-500 mt-1">
-                                    Job orders created over the past months
+                                    Job orders by issue date
                                 </p>
                             </div>
 
-                            <i class="ti ti-chart-line text-gray-400"></i>
+                            @include('partials.activity-period')
 
                         </div>
 
@@ -179,7 +179,7 @@
                                 </p>
 
                                 <p class="text-xs text-gray-500 mt-1">
-                                    Current job order distribution
+                                    Current status of all job orders
                                 </p>
                             </div>
 
@@ -189,7 +189,7 @@
 
                         <div class="h-64 flex items-center justify-center">
 
-                            <canvas id="statusChart"></canvas>
+                            <canvas id="jobStatusChart"></canvas>
 
                         </div>
 
@@ -207,7 +207,7 @@
 
                         <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
 
-                            <div>
+                            <div id="dashboard-orders">
 
                                 <p class="font-medium">
                                     Pending approvals
@@ -231,17 +231,7 @@
 
                         <div class="p-4 flex flex-col gap-2">
 
-                            @php
-                                $pendingJobs = \App\Models\JobOrder::where(
-                                    'status',
-                                    'pending_approval'
-                                )
-                                ->take(4)
-                                ->get();
-                            @endphp
-
-
-                            @forelse($pendingJobs as $job)
+                            @forelse($recentJobs as $job)
 
                                 <div
                                     class="flex flex-col sm:flex-row sm:items-center
@@ -256,7 +246,7 @@
                                         <div class="flex items-center gap-2">
 
                                             <p class="text-sm font-medium">
-                                                JO-{{ $job->id }}
+                                                {{ $job->code }}
                                             </p>
 
                                             <span
@@ -269,11 +259,11 @@
                                         </div>
 
                                         <p class="text-sm mt-1">
-                                            {{ $job->customer->name ?? 'Customer' }}
+                                            {{ $job->customer->first_name }} {{ $job->customer->last_name }}
                                         </p>
 
                                         <p class="text-xs text-gray-500 mt-0.5">
-                                            {{ $job->vehicle->make ?? '' }}
+                                            {{ $job->vehicle->display_name ?? '' }}
                                             {{ $job->vehicle->model ?? '' }}
                                         </p>
 
@@ -318,6 +308,8 @@
                             @endforelse
 
                         </div>
+
+                    <x-list-pagination :paginator="$recentJobs" />
 
                     </div>
 
@@ -368,7 +360,7 @@
                                 </div>
 
                                 <p class="font-medium">
-                                    {{ \App\Models\JobOrder::where('status', 'pending_approval')->count() }}
+                                    {{ $jobStatusData['pending_approval'] }}
                                 </p>
 
                             </div>
@@ -401,7 +393,7 @@
                                 </div>
 
                                 <p class="font-medium">
-                                    {{ \App\Models\JobOrder::where('status', 'approved')->count() }}
+                                    {{ $jobStatusData['approved'] }}
                                 </p>
 
                             </div>
@@ -434,7 +426,7 @@
                                 </div>
 
                                 <p class="font-medium">
-                                    {{ \App\Models\JobOrder::where('status', 'in_progress')->count() }}
+                                    {{ $jobStatusData['in_progress'] }}
                                 </p>
 
                             </div>
@@ -467,7 +459,7 @@
                                 </div>
 
                                 <p class="font-medium">
-                                    {{ \App\Models\JobOrder::where('status', 'completed')->count() }}
+                                    {{ $jobStatusData['completed'] }}
                                 </p>
 
                             </div>
@@ -501,178 +493,5 @@
 
     </div>
 
-
-    {{-- Chart.js --}}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-
-    <script>
-
-        document.addEventListener('DOMContentLoaded', function () {
-
-            const activityCtx = document.getElementById('jobActivityChart');
-
-            new Chart(activityCtx, {
-
-                type: 'line',
-
-                data: {
-
-                    labels: @json($jobActivityLabels),
-
-                    datasets: [{
-
-                        label: 'Job Orders',
-
-                        data: @json($jobActivityData),
-
-                        borderWidth: 2,
-
-                        tension: 0.35,
-
-                        pointRadius: 4,
-
-                        pointHoverRadius: 6,
-
-                        fill: false
-
-                    }]
-
-                },
-
-                options: {
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    plugins: {
-
-                        legend: {
-                            display: false
-                        },
-
-                        tooltip: {
-
-                            callbacks: {
-
-                                label: function(context) {
-                                    return ' ' + context.parsed.y + ' job orders';
-                                }
-
-                            }
-
-                        }
-
-                    },
-
-                    scales: {
-
-                        y: {
-
-                            beginAtZero: true,
-
-                            ticks: {
-                                precision: 0
-                            },
-
-                            grid: {
-                                color: '#f3f4f6'
-                            }
-
-                        },
-
-                        x: {
-
-                            grid: {
-                                display: false
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            });
-
-
-            /*
-             * Job Status Chart
-             */
-
-            const statusCtx =
-                document.getElementById('statusChart');
-
-            new Chart(statusCtx, {
-
-                type: 'doughnut',
-
-                data: {
-
-                    labels: [
-                        'Pending',
-                        'Approved',
-                        'In progress',
-                        'Completed'
-                    ],
-
-                    datasets: [{
-
-                        data: [
-
-                            {{ \App\Models\JobOrder::where('status', 'pending_approval')->count() }},
-
-                            {{ \App\Models\JobOrder::where('status', 'approved')->count() }},
-
-                            {{ \App\Models\JobOrder::where('status', 'in_progress')->count() }},
-
-                            {{ \App\Models\JobOrder::where('status', 'completed')->count() }}
-
-                        ],
-
-                        borderWidth: 0
-
-                    }]
-
-                },
-
-                options: {
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    cutout: '70%',
-
-                    plugins: {
-
-                        legend: {
-
-                            position: 'bottom',
-
-                            labels: {
-
-                                usePointStyle: true,
-
-                                padding: 15,
-
-                                font: {
-                                    size: 11
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            });
-
-        });
-
-    </script>
-
+    @include('partials.dashboard-charts')
 </x-app-layout>

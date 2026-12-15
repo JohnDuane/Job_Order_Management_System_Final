@@ -83,35 +83,7 @@
                                 Customer
                             </label>
 
-                            <select
-                                id="cust_id"
-                                name="cust_id"
-                                required
-                                class="mt-1.5 block w-full rounded-lg border border-gray-200
-                                    bg-white px-3 py-2.5 text-sm
-                                    focus:border-gray-400 focus:outline-none
-                                    focus:ring-2 focus:ring-gray-100"
-                            >
-
-                                <option value="" disabled
-                                    {{ old('cust_id', $selectedCustomer) ? '' : 'selected' }}>
-                                    Select customer
-                                </option>
-
-                                @foreach ($customers as $customer)
-
-                                    <option
-                                        value="{{ $customer->cust_id }}"
-                                        {{ (string) old('cust_id', $selectedCustomer) === (string) $customer->cust_id ? 'selected' : '' }}
-                                    >
-                                        {{ $customer->first_name }}
-                                        {{ $customer->middle_name ? $customer->middle_name . ' ' : '' }}
-                                        {{ $customer->last_name }}
-                                    </option>
-
-                                @endforeach
-
-                            </select>
+                            <x-customer-picker id="cust_id" :customers="$customers" :selected="old('cust_id', $selectedCustomer)" />
 
                         </div>
 

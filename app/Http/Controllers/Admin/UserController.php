@@ -3,18 +3,42 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\Staff;
 use App\Models\JobOrderAssignment;
-use Illuminate\Support\Facades\DB;
+use App\Models\Staff;
+use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    private const PASSWORD_MESSAGES = [
+        'password.regex' => 'Include at least one special character, such as !, @, or #.',
+    ];
+
+    /**
+     * @return list<string|Rules\Password>
+     */
+    private function staffPasswordRules(): array
+    {
+        return [
+            'bail',
+            'required',
+            'string',
+            'confirmed',
+            'regex:/[\p{P}\p{S}]/u',
+            app()->isProduction()
+                ? Rules\Password::defaults()
+                : Rules\Password::min(12)->mixedCase()->numbers(),
+        ];
+    }
+
     /**
      * Display all staff accounts.
      */
@@ -30,20 +54,24 @@ class UserController extends Controller
                 'id' => $user->id,
 
                 'full_name' => trim(
-                    $user->first_name . ' ' .
-                    ($user->middle_name ? $user->middle_name . ' ' : '') .
+                    $user->first_name.' '.
+                    ($user->middle_name ? $user->middle_name.' ' : '').
                     $user->last_name
                 ),
 
+                'initials' => $user->initials(),
                 'first_name' => $user->first_name,
                 'middle_name' => $user->middle_name,
                 'last_name' => $user->last_name,
 
                 'email' => $user->email,
                 'role' => $user->role,
+                'status' => $user->status,
+                'status_url' => route('admin.staff.status.update', $user),
 
                 // Used by the frontend to identify the currently
                 // authenticated account.
+                'password_url' => route('admin.staff.password.update', $user),
                 'is_current_user' => auth()->id() === $user->id,
             ];
         })->values();
@@ -54,7 +82,6 @@ class UserController extends Controller
         ]);
     }
 
-
     /**
      * Show the create staff form.
      */
@@ -62,7 +89,6 @@ class UserController extends Controller
     {
         return view('admin.users.create');
     }
-
 
     /**
      * Store a new staff account.
@@ -73,19 +99,19 @@ class UserController extends Controller
             'first_name' => [
                 'required',
                 'string',
-                'max:100'
+                'max:100',
             ],
 
             'middle_name' => [
                 'nullable',
                 'string',
-                'max:100'
+                'max:100',
             ],
 
             'last_name' => [
                 'required',
                 'string',
-                'max:100'
+                'max:100',
             ],
 
             'email' => [
@@ -94,24 +120,20 @@ class UserController extends Controller
                 'lowercase',
                 'email',
                 'max:255',
-                'unique:' . User::class
+                'unique:'.User::class,
             ],
 
             'role' => [
                 'required',
-                'in:supervisor,mechanic'
+                'in:supervisor,mechanic',
             ],
 
-            'password' => [
-                'required',
-                'confirmed',
-                Rules\Password::defaults()
-            ],
-        ]);
+            'password' => $this->staffPasswordRules(),
+        ], self::PASSWORD_MESSAGES);
 
         $fullName = trim(
-            $request->first_name . ' ' .
-            ($request->middle_name ? $request->middle_name . ' ' : '') .
+            $request->first_name.' '.
+            ($request->middle_name ? $request->middle_name.' ' : '').
             $request->last_name
         );
 
@@ -142,7 +164,6 @@ class UserController extends Controller
             ->with('success', 'User account created successfully.');
     }
 
-
     /**
      * Update a staff account.
      */
@@ -152,19 +173,19 @@ class UserController extends Controller
             'first_name' => [
                 'required',
                 'string',
-                'max:100'
+                'max:100',
             ],
 
             'middle_name' => [
                 'nullable',
                 'string',
-                'max:100'
+                'max:100',
             ],
 
             'last_name' => [
                 'required',
                 'string',
-                'max:100'
+                'max:100',
             ],
 
             'email' => [
@@ -173,15 +194,20 @@ class UserController extends Controller
                 'lowercase',
                 'email',
                 'max:255',
-                'unique:users,email,' . $user->id,
+                'unique:users,email,'.$user->id,
             ],
 
             'role' => [
                 'required',
                 'in:admin,supervisor,mechanic',
             ],
-        ]);
 
+            'confirm_role_change' => $user->role !== $request->input('role')
+                ? ['accepted']
+                : [],
+        ], [
+            'confirm_role_change.accepted' => 'Confirm the role change before saving.',
+        ]);
 
         /*
         |--------------------------------------------------------------------------
@@ -211,13 +237,11 @@ class UserController extends Controller
             ]);
         }
 
-
         $fullName = trim(
-            $request->first_name . ' ' .
-            ($request->middle_name ? $request->middle_name . ' ' : '') .
+            $request->first_name.' '.
+            ($request->middle_name ? $request->middle_name.' ' : '').
             $request->last_name
         );
-
 
         DB::transaction(function () use ($user, $request, $fullName) {
             $user->update([
@@ -244,7 +268,6 @@ class UserController extends Controller
             }
         });
 
-
         return redirect()
             ->route('admin.staff')
             ->with(
@@ -255,6 +278,53 @@ class UserController extends Controller
             );
     }
 
+    public function updateStatus(Request $request, User $user): RedirectResponse
+    {
+        abort_if($request->user()->is($user), 403);
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:active,disabled'],
+        ]);
+
+        $user->status = $validated['status'];
+
+        if ($user->isDisabled()) {
+            $user->setRememberToken(Str::random(60));
+        }
+
+        $user->save();
+
+        return redirect()->route('admin.staff')->with('success', $user->isDisabled()
+            ? 'Staff account disabled.'
+            : 'Staff account activated.');
+    }
+
+    public function updatePassword(Request $request, User $user): RedirectResponse
+    {
+        abort_if($request->user()->is($user), 403);
+
+        $credentials = $request->validate([
+            'current_password' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($credentials['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => 'The current password for this staff account is incorrect.',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'password' => $this->staffPasswordRules(),
+        ], self::PASSWORD_MESSAGES);
+
+        $user->password = Hash::make($validated['password']);
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+
+        event(new PasswordReset($user));
+
+        return redirect()->route('admin.staff')->with('success', 'Staff password updated successfully.');
+    }
 
     /**
      * Delete a staff account.
@@ -280,7 +350,6 @@ class UserController extends Controller
                 );
         }
 
-
         if (JobOrderAssignment::whereHas('staff', fn ($q) => $q->where('user_id', $user->id))->exists()) {
             return redirect()->route('admin.staff')->with('error', 'This staff account cannot be deleted because it has job-order assignments.');
         }
@@ -289,7 +358,6 @@ class UserController extends Controller
             Staff::where('user_id', $user->id)->delete();
             $user->delete();
         });
-
 
         return redirect()
             ->route('admin.staff')

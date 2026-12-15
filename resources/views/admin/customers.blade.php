@@ -23,7 +23,7 @@
                         </h1>
 
                         <p class="mt-1 text-sm text-gray-500">
-                            Manage customer records
+                            Select a customer to view their details and vehicles.
                         </p>
                     </div>
 
@@ -332,22 +332,18 @@
                                 @forelse ($customers as $customer)
 
                                     <tr
-                                        class="border-b border-gray-100
-                                            transition hover:bg-gray-50"
+                                        @click="$dispatch('open-modal', 'customer-{{ $customer->cust_id }}')"
+                                        class="cursor-pointer border-b border-gray-100 transition hover:bg-gray-50"
                                     >
 
                                         {{-- Customer --}}
                                         <td class="px-5 py-3">
 
-                                            <p class="font-medium text-gray-900">
-                                                {{ trim(
-                                                    $customer->first_name . ' ' .
-                                                    ($customer->middle_name
-                                                        ? $customer->middle_name . ' '
-                                                        : '') .
-                                                    $customer->last_name
-                                                ) }}
-                                            </p>
+                                            <button type="button" aria-haspopup="dialog"
+                                                aria-controls="customer-details-{{ $customer->cust_id }}"
+                                                class="text-left font-medium text-gray-900 hover:underline focus-visible:underline">
+                                                {{ trim($customer->first_name.' '.($customer->middle_name ? $customer->middle_name.' ' : '').$customer->last_name) }}
+                                            </button>
 
                                             <p class="text-xs text-gray-500">
                                                 Customer #{{ str_pad($customer->cust_id, 3, '0', STR_PAD_LEFT) }}
@@ -408,13 +404,14 @@
                                                 {{-- Edit --}}
                                                 <button
                                                     type="button"
-                                                    @click="openEditModal({
+                                                    @click.stop="openEditModal({
                                                         cust_id: {{ $customer->cust_id }},
                                                         first_name: @js($customer->first_name),
                                                         middle_name: @js($customer->middle_name ?? ''),
                                                         last_name: @js($customer->last_name),
                                                         contact_number: @js($customer->contact_number),
-                                                        address: @js($customer->address)
+                                                        address: @js($customer->address),
+                                                        vehicles: @js($customer->vehicles)
                                                     })"
                                                     class="inline-flex items-center gap-1.5
                                                         rounded-lg border border-gray-200
@@ -433,7 +430,7 @@
                                                 {{-- Delete --}}
                                                 <button
                                                     type="button"
-                                                    @click="openDeleteModal({
+                                                    @click.stop="openDeleteModal({
                                                         cust_id: {{ $customer->cust_id }},
                                                         full_name: @js(
                                                             trim(
@@ -519,14 +516,91 @@
 
 
                     {{-- Pagination --}}
-                    <div class="mt-5">
-                        {{ $customers->links() }}
-                    </div>
+                    <x-list-pagination :paginator="$customers" />
 
                 </div>
 
             </main>
 
+
+            @foreach ($customers as $customer)
+                @php($vehiclePages = $customer->vehicles->chunk(2))
+                <x-modal :name="'customer-'.$customer->cust_id" maxWidth="2xl" centered focusable>
+                    <section id="customer-details-{{ $customer->cust_id }}" role="dialog" aria-modal="true"
+                        x-data="{ vehiclePage: 1 }"
+                        x-effect="if (!show) { vehiclePage = 1 }"
+                        aria-labelledby="customer-name-{{ $customer->cust_id }}" class="flex max-h-[85dvh] flex-col">
+                        <header class="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
+                            <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-gray-100">
+                                <x-person-initials :person="$customer" />
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs text-gray-500">Customer #{{ str_pad($customer->cust_id, 3, '0', STR_PAD_LEFT) }}</p>
+                                <h2 id="customer-name-{{ $customer->cust_id }}" class="break-words text-lg font-semibold text-gray-900">
+                                    {{ trim($customer->first_name.' '.($customer->middle_name ? $customer->middle_name.' ' : '').$customer->last_name) }}
+                                </h2>
+                            </div>
+                            <button type="button" @click="$dispatch('close')" aria-label="Close customer details"
+                                class="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100">
+                                <i class="ti ti-x text-xl" aria-hidden="true"></i>
+                            </button>
+                        </header>
+
+                        <div x-ref="customerBody" class="min-h-0 overflow-y-auto p-5">
+                            <dl class="grid gap-4 break-words text-sm text-gray-900 sm:grid-cols-2">
+                                <div>
+                                    <dt class="mb-1 text-xs text-gray-500">Contact number</dt>
+                                    <dd>{{ $customer->contact_number }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="mb-1 text-xs text-gray-500">Added by</dt>
+                                    <dd>{{ $customer->createdBy?->name ?? 'Unknown' }}</dd>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <dt class="mb-1 text-xs text-gray-500">Address</dt>
+                                    <dd>{{ $customer->address }}</dd>
+                                </div>
+                            </dl>
+
+                            <h3 class="mb-3 mt-6 border-t border-gray-100 pt-5 text-sm font-semibold text-gray-900">
+                                Vehicles ({{ $customer->vehicles->count() }})
+                            </h3>
+                            @forelse ($vehiclePages as $vehicles)
+                                <div x-show="vehiclePage === {{ $loop->iteration }}" class="grid gap-3 sm:grid-cols-2">
+                                    @foreach ($vehicles as $vehicle)
+                                        <article class="min-w-0 break-words rounded-xl border border-gray-200 p-4">
+                                            <div class="flex items-center gap-2">
+                                                <i class="ti ti-car text-lg text-gray-500" aria-hidden="true"></i>
+                                                <h4 class="min-w-0 text-sm font-semibold text-gray-900">{{ $vehicle->display_name }}</h4>
+                                            </div>
+                                            <dl class="mt-3 space-y-2 text-sm text-gray-900">
+                                                <div>
+                                                    <dt class="text-xs text-gray-500">Plate number</dt>
+                                                    <dd>{{ $vehicle->plate_number }}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt class="text-xs text-gray-500">Engine model</dt>
+                                                    <dd>{{ $vehicle->engine_model }}</dd>
+                                                </div>
+                                            </dl>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            @empty
+                                <p class="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">
+                                    No vehicles registered to this customer.
+                                </p>
+                            @endforelse
+                        </div>
+
+                        @if ($vehiclePages->count() > 1)
+                            <x-list-pagination label="Customer vehicles" page="vehiclePage" :pages="$vehiclePages->count()"
+                                previous="vehiclePage--; $refs.customerBody.scrollTop = 0"
+                                next="vehiclePage++; $refs.customerBody.scrollTop = 0" />
+                        @endif
+                    </section>
+                </x-modal>
+            @endforeach
 
             {{-- EDIT CUSTOMER MODAL --}}
             <div
@@ -542,7 +616,7 @@
                     x-show="editModal"
                     x-transition
                     @click.outside="closeEditModal()"
-                    class="w-full max-w-lg overflow-hidden
+                    class="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden
                         rounded-2xl bg-white shadow-xl"
                 >
 
@@ -578,6 +652,7 @@
 
                     {{-- Form --}}
                     <form
+                        class="flex min-h-0 flex-col"
                         :action="'{{ url('/admin/customers') }}/' + editCustomer.id"
                         method="POST"
                     >
@@ -585,7 +660,7 @@
                         @csrf
                         @method('PUT')
 
-                        <div class="space-y-4 px-6 py-5">
+                        <div x-ref="editBody" class="space-y-4 overflow-y-auto px-6 py-5">
 
                             {{-- First Name --}}
                             <div>
@@ -725,6 +800,62 @@
 
                             </div>
 
+                            <section x-ref="editVehicles" class="space-y-3 border-t border-gray-100 pt-4">
+                                <h3 class="font-semibold text-gray-900">
+                                    Vehicles (<span x-text="editCustomer.vehicles.length"></span>)
+                                </h3>
+                                <p x-show="!editCustomer.vehicles.length" class="text-sm text-gray-500">
+                                    No vehicles registered to this customer.
+                                </p>
+                                <x-list-pagination label="Edit customer vehicles" page="editVehiclePage" pages="editVehiclePages"
+                                    previous="changeVehiclePage(editVehiclePage - 1)" next="changeVehiclePage(editVehiclePage + 1)" />
+                                <template x-for="(vehicle, index) in editCustomer.vehicles" :key="vehicle.vehicle_id">
+                                    <article x-show="Math.floor(index / vehiclesPerPage) + 1 === editVehiclePage"
+                                        class="space-y-3 rounded-xl border border-gray-200 p-4">
+                                        <div class="flex items-start gap-3">
+                                            <i aria-hidden="true" class="ti ti-car text-lg text-gray-500"></i>
+                                            <div class="min-w-0 break-words text-sm">
+                                                <p class="font-medium text-gray-900" x-text="[vehicle.make, vehicle.model, vehicle.year].filter(Boolean).join(' ')"></p>
+                                                <p class="text-gray-500" x-text="vehicle.plate_number"></p>
+                                            </div>
+                                        </div>
+                                        <div class="flex flex-wrap gap-3 text-sm font-medium">
+                                            <button type="button" x-show="!vehicle.removing" @click="vehicle.editing = !vehicle.editing"
+                                                class="text-gray-700 hover:underline" :aria-expanded="vehicle.editing"
+                                                x-text="vehicle.editing ? 'Cancel edit' : 'Edit vehicle'"></button>
+                                            <button type="button" x-show="!vehicle.job_orders_exists" @click="vehicle.removing = !vehicle.removing"
+                                                class="text-red-600 hover:underline"
+                                                x-text="vehicle.removing ? 'Undo removal' : 'Remove vehicle'"></button>
+                                        </div>
+                                        <p x-show="vehicle.job_orders_exists" class="text-xs text-gray-500">
+                                            This vehicle is linked to a job order and cannot be removed.
+                                        </p>
+                                        <div x-show="vehicle.removing" class="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                                            Saving will permanently delete this vehicle.
+                                            <input type="hidden" name="remove_vehicles[]" :value="vehicle.vehicle_id" :disabled="!vehicle.removing">
+                                        </div>
+                                        <template x-if="vehicle.editing">
+                                            <fieldset :disabled="vehicle.removing" x-show="!vehicle.removing" class="space-y-3">
+                                                <input type="hidden" :name="'vehicles[' + vehicle.vehicle_id + '][vehicle_id]'" :value="vehicle.vehicle_id">
+                                                @foreach (['make' => 'Make', 'model' => 'Model', 'year' => 'Year', 'plate_number' => 'Plate number', 'engine_model' => 'Engine model'] as $field => $label)
+                                                    <label class="block text-sm font-medium text-gray-700">
+                                                        {{ $label }}
+                                                        <input required
+                                                            @if ($field === 'year')
+                                                                type="number" min="1900" max="{{ date('Y') + 1 }}"
+                                                            @else
+                                                                type="text" maxlength="{{ $field === 'plate_number' ? 50 : 255 }}"
+                                                            @endif
+                                                            :name="'vehicles[' + vehicle.vehicle_id + '][{{ $field }}]'"
+                                                            :value="vehicle.{{ $field }}"
+                                                            class="mt-1 block w-full rounded-lg border-gray-200 text-sm focus:border-gray-400 focus:ring-gray-100">
+                                                    </label>
+                                                @endforeach
+                                            </fieldset>
+                                        </template>
+                                    </article>
+                                </template>
+                            </section>
                         </div>
 
 
@@ -899,7 +1030,8 @@
                     middle_name: '',
                     last_name: '',
                     contact_number: '',
-                    address: ''
+                    address: '',
+                    vehicles: []
                 },
 
                 deleteCustomer: {
@@ -907,17 +1039,42 @@
                     name: ''
                 },
 
+                vehiclesPerPage: 2,
+                editVehiclePage: 1,
+
+                get editVehiclePages() {
+                    return Math.ceil(this.editCustomer.vehicles.length / this.vehiclesPerPage);
+                },
+
+                changeVehiclePage(page) {
+                    if (page < 1 || page > this.editVehiclePages) {
+                        return;
+                    }
+
+                    const invalid = this.$refs.editVehicles.querySelector('input:invalid');
+                    if (invalid) {
+                        invalid.reportValidity();
+                        return;
+                    }
+
+                    this.editVehiclePage = page;
+                    this.$nextTick(() => this.$refs.editVehicles.scrollIntoView({ block: 'start' }));
+                },
+
                 openEditModal(customer) {
+                    this.editVehiclePage = 1;
                     this.editCustomer = {
                         id: customer.cust_id,
                         first_name: customer.first_name || '',
                         middle_name: customer.middle_name || '',
                         last_name: customer.last_name || '',
                         contact_number: customer.contact_number || '',
-                        address: customer.address || ''
+                        address: customer.address || '',
+                        vehicles: customer.vehicles.map(vehicle => ({ ...vehicle, editing: false, removing: false }))
                     };
 
                     this.editModal = true;
+                    this.$refs.editBody.scrollTop = 0;
 
                     document.body.classList.add('overflow-hidden');
                 },

@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\BuildDashboardActivity;
 use App\Models\Customer;
 use App\Models\JobOrder;
 use App\Models\JobOrderApproval;
 use App\Models\JobOrderAssignment;
 use App\Models\Service;
 use App\Models\Staff;
+use App\Models\User;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,10 +59,11 @@ class JobOrderController extends Controller
             ]);
 
             $job->services()->attach($services->pluck('service_id'));
+
             return $job;
         });
 
-        return redirect()->route('mechanic.MJO')->with('success', $job->code . ' was submitted for supervisor approval.');
+        return redirect()->route('mechanic.MJO')->with('success', $job->code.' was submitted for supervisor approval.');
     }
 
     public function edit(JobOrder $jobOrder): View
@@ -108,7 +111,7 @@ class JobOrderController extends Controller
             $jobOrder->services()->sync($services->pluck('service_id'));
         });
 
-        return redirect()->route('mechanic.needs-revision')->with('success', $jobOrder->code . ' was revised and resubmitted.');
+        return redirect()->route('mechanic.needs-revision')->with('success', $jobOrder->code.' was revised and resubmitted.');
     }
 
     public function start(JobOrder $jobOrder): RedirectResponse
@@ -116,10 +119,11 @@ class JobOrderController extends Controller
         abort_unless(auth()->user()->isMechanic(), 403);
         abort_unless($jobOrder->assignments()->whereHas('staff', fn ($q) => $q->where('user_id', auth()->id()))->exists(), 403);
         if ($jobOrder->status !== 'assigned') {
-            return back()->with('error', $jobOrder->code . ' is not currently ready to start.');
+            return back()->with('error', $jobOrder->code.' is not currently ready to start.');
         }
         $jobOrder->update(['status' => 'in_progress']);
-        return back()->with('success', $jobOrder->code . ' is now in progress.');
+
+        return back()->with('success', $jobOrder->code.' is now in progress.');
     }
 
     public function complete(JobOrder $jobOrder): RedirectResponse
@@ -127,10 +131,11 @@ class JobOrderController extends Controller
         abort_unless(auth()->user()->isMechanic(), 403);
         abort_unless($jobOrder->assignments()->whereHas('staff', fn ($q) => $q->where('user_id', auth()->id()))->exists(), 403);
         if ($jobOrder->status !== 'in_progress') {
-            return back()->with('error', $jobOrder->code . ' is not currently in progress.');
+            return back()->with('error', $jobOrder->code.' is not currently in progress.');
         }
         $jobOrder->update(['status' => 'completed']);
-        return back()->with('success', $jobOrder->code . ' was marked completed.');
+
+        return back()->with('success', $jobOrder->code.' was marked completed.');
     }
 
     public function adminIndex(Request $request): View
@@ -192,7 +197,7 @@ class JobOrderController extends Controller
             $query->latest('job_order_id');
         }
 
-        $jobs = $query->paginate(3)->withQueryString();
+        $jobs = $query->paginate(5)->withQueryString();
 
         return view('supervisor.pending-approvals', compact('jobs'));
     }
@@ -276,7 +281,7 @@ class JobOrderController extends Controller
     public function approve(Request $request, JobOrder $jobOrder): RedirectResponse
     {
         if ($jobOrder->status !== 'pending_approval') {
-            return back()->with('error', $jobOrder->code . ' is no longer awaiting approval.');
+            return back()->with('error', $jobOrder->code.' is no longer awaiting approval.');
         }
 
         $data = $request->validate([
@@ -290,10 +295,10 @@ class JobOrderController extends Controller
             // 1. Record the approval (unchanged)
             JobOrderApproval::create([
                 'job_order_id' => $jobOrder->job_order_id,
-                'approved_by'  => auth()->id(),
-                'status'       => 'approved',
-                'remarks'      => $data['remarks'] ?? null,
-                'action_date'  => now()->toDateString(),
+                'approved_by' => auth()->id(),
+                'status' => 'approved',
+                'remarks' => $data['remarks'] ?? null,
+                'action_date' => now()->toDateString(),
             ]);
 
             // 2. Decide the new status
@@ -310,30 +315,30 @@ class JobOrderController extends Controller
                     JobOrderAssignment::firstOrCreate(
                         [
                             'job_order_id' => $jobOrder->job_order_id,
-                            'staff_id'     => $staff->staff_id,
+                            'staff_id' => $staff->staff_id,
                         ],
                         [
-                            'assigned_by'   => auth()->id(),
+                            'assigned_by' => auth()->id(),
                             'assigned_date' => now()->toDateString(),
-                            'remarks'       => null,
+                            'remarks' => null,
                         ]
                     );
 
-                    $newStatus      = 'assigned';
+                    $newStatus = 'assigned';
                     $autoAssignedTo = $creator->name;
                 }
             }
 
             // 4. Update the job order
             $jobOrder->update([
-                'status'  => $newStatus,
+                'status' => $newStatus,
                 'remarks' => $data['remarks'] ?? $jobOrder->remarks,
             ]);
         });
 
         return back()->with('approval_success', [
-            'job_order_id'     => $jobOrder->job_order_id,
-            'code'             => $jobOrder->code,
+            'job_order_id' => $jobOrder->job_order_id,
+            'code' => $jobOrder->code,
             'auto_assigned_to' => $autoAssignedTo,
         ]);
     }
@@ -341,7 +346,7 @@ class JobOrderController extends Controller
     public function reject(Request $request, JobOrder $jobOrder): RedirectResponse
     {
         if ($jobOrder->status !== 'pending_approval') {
-            return back()->with('error', $jobOrder->code . ' is no longer awaiting approval.');
+            return back()->with('error', $jobOrder->code.' is no longer awaiting approval.');
         }
         $data = $request->validate(['remarks' => ['required', 'string', 'min:5', 'max:2000']]);
 
@@ -355,7 +360,8 @@ class JobOrderController extends Controller
             ]);
             $jobOrder->update(['status' => 'needs_revision', 'remarks' => $data['remarks']]);
         });
-        return back()->with('success', $jobOrder->code . ' was returned for revision.');
+
+        return back()->with('success', $jobOrder->code.' was returned for revision.');
     }
 
     public function assignmentPage(Request $request): View
@@ -366,7 +372,7 @@ class JobOrderController extends Controller
             'customer',
             'vehicle',
             'services',
-            'assignments.staff.user'
+            'assignments.staff.user',
         ])
             ->whereIn('status', ['approved', 'assigned', 'in_progress']);
 
@@ -397,7 +403,7 @@ class JobOrderController extends Controller
         }
 
         // Pagination
-        $jobs = $query->paginate(3)->withQueryString();
+        $jobs = $query->paginate(5)->withQueryString();
 
         // Available mechanics
         $mechanics = Staff::with('user')
@@ -415,7 +421,7 @@ class JobOrderController extends Controller
     public function assign(Request $request, JobOrder $jobOrder): RedirectResponse
     {
         if (! in_array($jobOrder->status, ['approved', 'assigned'], true)) {
-            return back()->with('error', $jobOrder->code . ' must be approved before it can be assigned.');
+            return back()->with('error', $jobOrder->code.' must be approved before it can be assigned.');
         }
         $data = $request->validate([
             'staff_ids' => ['required', 'array', 'min:1'],
@@ -437,7 +443,7 @@ class JobOrderController extends Controller
             $jobOrder->update(['status' => 'assigned']);
         });
 
-        return back()->with('success', $jobOrder->code . ' was assigned successfully.');
+        return back()->with('success', $jobOrder->code.' was assigned successfully.');
     }
 
     public function mechanicOrders(Request $request): View
@@ -465,7 +471,7 @@ class JobOrderController extends Controller
 
         $this->applyFilters($query, $request);
 
-        $jobs = $query->paginate(3)->withQueryString();
+        $jobs = $query->paginate(5)->withQueryString();
 
         return view('mechanic.MJO', compact('jobs'));
     }
@@ -491,13 +497,12 @@ class JobOrderController extends Controller
             $query->latest('job_order_id');
         }
 
-        // 3 cards per page
-        $jobs = $query->paginate(3)->withQueryString();
+        $jobs = $query->paginate(5)->withQueryString();
 
         return view('mechanic.needs-revision', compact('jobs'));
     }
 
-    public function dashboard(): View
+    public function dashboard(BuildDashboardActivity $activity): View
     {
         /*
         |--------------------------------------------------------------------------
@@ -526,7 +531,6 @@ class JobOrderController extends Controller
             });
         }
 
-
         /*
         |--------------------------------------------------------------------------
         | Basic Counts
@@ -537,11 +541,10 @@ class JobOrderController extends Controller
 
         $vehicleCount = Vehicle::count();
 
-        $staffCount = \App\Models\User::whereIn(
+        $staffCount = User::whereIn(
             'role',
             ['admin', 'supervisor', 'mechanic']
         )->count();
-
 
         /*
         |--------------------------------------------------------------------------
@@ -549,218 +552,34 @@ class JobOrderController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $jobCountWeek = (clone $base)
-            ->whereBetween('date_issued', [
-                now()->startOfWeek()->toDateString(),
-                now()->endOfWeek()->toDateString(),
-            ])
-            ->count();
+        $today = now()->toImmutable()->startOfDay();
+        $issued = (clone $base)->where('date_issued', '<', $today->addDay()->toDateString());
+        $jobCountWeek = (clone $issued)->where('date_issued', '>=', $today->startOfWeek()->toDateString())->count();
+        $jobCountMonth = (clone $issued)->where('date_issued', '>=', $today->startOfMonth()->toDateString())->count();
+        $thisYear = (clone $issued)->where('date_issued', '>=', $today->startOfYear()->toDateString());
+        $jobCountYear = (clone $thisYear)->count();
 
-        $jobCountMonth = (clone $base)
-            ->whereBetween('date_issued', [
-                now()->startOfMonth()->toDateString(),
-                now()->endOfMonth()->toDateString(),
-            ])
-            ->count();
+        $statusCounts = (clone $base)
+            ->selectRaw('status, count(*) as quantity')
+            ->groupBy('status')
+            ->pluck('quantity', 'status');
 
-        $jobCountYear = (clone $base)
-            ->whereBetween('date_issued', [
-                now()->startOfYear()->toDateString(),
-                now()->endOfYear()->toDateString(),
-            ])
-            ->count();
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Job Activity Chart
-        |--------------------------------------------------------------------------
-        |
-        | Last 7 days.
-        |
-        | For mechanics, this is ONLY their assigned job orders.
-        |
-        */
-
-        $jobActivityLabels = [];
-
-        $jobActivityData = [];
-
-        for ($i = 6; $i >= 0; $i--) {
-
-            $date = now()->subDays($i);
-
-            $jobActivityLabels[] = $date->format('M d');
-
-            $jobActivityData[] = (clone $base)
-                ->whereDate('date_issued', $date->toDateString())
-                ->count();
+        $jobStatusData = [];
+        foreach (['pending_approval', 'approved', 'assigned', 'in_progress', 'completed', 'needs_revision', 'rejected'] as $status) {
+            $jobStatusData[$status] = (int) $statusCounts->get($status, 0);
         }
 
-
-        /*
-        |--------------------------------------------------------------------------
-        | Job Status Chart
-        |--------------------------------------------------------------------------
-        |
-        | This also respects the mechanic-specific $base query.
-        |
-        */
-
-        $jobStatusData = [
-
-            'pending_approval' => (clone $base)
-                ->where('status', 'pending_approval')
-                ->count(),
-
-            'approved' => (clone $base)
-                ->where('status', 'approved')
-                ->count(),
-
-            'assigned' => (clone $base)
-                ->where('status', 'assigned')
-                ->count(),
-
-            'in_progress' => (clone $base)
-                ->where('status', 'in_progress')
-                ->count(),
-
-            'completed' => (clone $base)
-                ->where('status', 'completed')
-                ->count(),
-
-            'needs_revision' => (clone $base)
-                ->where('status', 'needs_revision')
-                ->count(),
-
-            'rejected' => (clone $base)
-                ->where('status', 'rejected')
-                ->count(),
-        ];
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | NEW: Mechanic Job Status Activity
-        |--------------------------------------------------------------------------
-        |
-        | This is the data used by the multi-line chart.
-        |
-        | Each line represents:
-        |
-        | Green  = Completed
-        | Yellow = Pending Approval
-        | Red    = Rejected / Needs Revision
-        |
-        */
-
-        $statusActivityLabels = [];
-
-        $completedActivity = [];
-
-        $pendingActivity = [];
-
-        $revisionActivity = [];
-
-
-        for ($i = 6; $i >= 0; $i--) {
-
-            $date = now()->subDays($i);
-
-            $statusActivityLabels[] = $date->format('M d');
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Completed
-            |--------------------------------------------------------------------------
-            */
-
-            $completedActivity[] = (clone $base)
-                ->whereDate('date_issued', $date->toDateString())
-                ->where('status', 'completed')
-                ->count();
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Pending Approval
-            |--------------------------------------------------------------------------
-            */
-
-            $pendingActivity[] = (clone $base)
-                ->whereDate('date_issued', $date->toDateString())
-                ->where('status', 'pending_approval')
-                ->count();
-
-
-            /*
-            |--------------------------------------------------------------------------
-            | Rejected / Needs Revision
-            |--------------------------------------------------------------------------
-            |
-            | Your system currently uses "needs_revision".
-            |
-            | We include "rejected" too in case you use that status later.
-            |
-            */
-
-            $revisionActivity[] = (clone $base)
-                ->whereDate('date_issued', $date->toDateString())
-                ->whereIn('status', [
-                    'rejected',
-                    'needs_revision',
-                ])
-                ->count();
-        }
-
-        /*
-          Completed job orders per month (last 6) and per week (last 6)
-        */
-        $activityMonthLabels = [];
-        $activityMonthData   = [];
-
-        for ($i = 5; $i >= 0; $i--) {
-            $start = now()->startOfMonth()->subMonthsNoOverflow($i);
-            $end   = (clone $start)->endOfMonth();
-
-            $activityMonthLabels[] = $start->format('M Y');
-            $activityMonthData[]   = (clone $base)
-                ->where('status', 'completed')
-                ->whereBetween('date_issued', [$start->toDateString(), $end->toDateString()])
-                ->count();
-        }
-
-        $activityWeekLabels = [];
-        $activityWeekData   = [];
-
-        for ($i = 5; $i >= 0; $i--) {
-            $start = now()->startOfWeek()->subWeeks($i);
-            $end   = (clone $start)->endOfWeek();
-
-            $activityWeekLabels[] = $start->format('M d');
-            $activityWeekData[]   = (clone $base)
-                ->where('status', 'completed')
-                ->whereBetween('date_issued', [$start->toDateString(), $end->toDateString()])
-                ->count();
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Recent Job Orders
-        |--------------------------------------------------------------------------
-        */
+        $completedThisYear = $thisYear->where('status', 'completed')->count();
 
         $recentJobs = (clone $base)
+            ->when(auth()->user()->isSupervisor(), fn ($query) => $query->where('status', 'pending_approval'))
             ->with([
                 'customer',
                 'vehicle',
             ])
             ->latest('job_order_id')
-            ->limit(8)
-            ->get();
-
+            ->paginate(5)
+            ->fragment('dashboard-orders');
 
         /*
         |--------------------------------------------------------------------------
@@ -768,7 +587,7 @@ class JobOrderController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        return view(auth()->user()->role . '.dashboard', [
+        return view(auth()->user()->role.'.dashboard', [
 
             'customerCount' => $customerCount,
 
@@ -784,30 +603,9 @@ class JobOrderController extends Controller
 
             'recentJobs' => $recentJobs,
 
-            'jobActivityLabels' => $jobActivityLabels,
-
-            'jobActivityData' => $jobActivityData,
-
+            'activity' => $activity->handle($base),
             'jobStatusData' => $jobStatusData,
-
-            /*
-            |--------------------------------------------------------------------------
-            | NEW CHART DATA
-            |--------------------------------------------------------------------------
-            */
-
-            'statusActivityLabels' => $statusActivityLabels,
-
-            'completedActivity' => $completedActivity,
-
-            'pendingActivity' => $pendingActivity,
-
-            'revisionActivity' => $revisionActivity,
-
-            'activityMonthLabels' => $activityMonthLabels,
-            'activityMonthData'   => $activityMonthData,
-            'activityWeekLabels'  => $activityWeekLabels,
-            'activityWeekData'    => $activityWeekData,
+            'completedThisYear' => $completedThisYear,
         ]);
     }
 
@@ -855,7 +653,7 @@ class JobOrderController extends Controller
         }
 
         /*
-        Status Filter       
+        Status Filter
         */
 
         $status = $request->input('status');
@@ -863,7 +661,6 @@ class JobOrderController extends Controller
         if ($status !== null && $status !== '') {
             $query->where('status', $status);
         }
-
 
         // Filter by job order date issued
         $dateIssued = $request->input('date_issued');

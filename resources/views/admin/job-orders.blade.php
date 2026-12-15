@@ -228,7 +228,7 @@
                                     {{-- Vehicle --}}
                                     <td class="p-4">
 
-                                        {{ $job->vehicle->make }}
+                                        {{ $job->vehicle->display_name }}
 
                                         <div class="text-xs text-gray-400">
                                             {{ $job->vehicle->plate_number }}
@@ -324,9 +324,7 @@
 
 
                 {{-- Pagination --}}
-                <div class="mt-5">
-                    {{ $jobs->links() }}
-                </div>
+                <x-list-pagination :paginator="$jobs" />
 
 
                 {{-- ========================================================= --}}
@@ -548,7 +546,7 @@
 
                                                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100">
 
-                                                        <i class="ti ti-user text-lg text-gray-500"></i>
+                                                        <x-person-initials :person="$job->customer" />
 
                                                     </div>
 
@@ -607,7 +605,7 @@
                                                     </p>
 
                                                     <p class="mt-1 text-sm font-medium text-gray-900">
-                                                        {{ $job->vehicle->make }}
+                                                        {{ $job->vehicle->display_name }}
                                                     </p>
 
                                                 </div>
@@ -655,9 +653,10 @@
 
                                             <div class="mt-3 overflow-hidden rounded-xl border border-gray-200">
 
+                                                <x-paged-list :count="$job->services->count()" label="Services">
                                                 @forelse ($job->services as $service)
 
-                                                    <div class="flex items-center justify-between gap-4 border-b border-gray-100 px-4 py-3 last:border-0">
+                                                    <div x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}" class="flex items-center justify-between gap-4 border-b border-gray-100 px-4 py-3 last:border-0">
 
                                                         <div class="min-w-0">
 
@@ -688,6 +687,7 @@
                                                     </div>
 
                                                 @endforelse
+                                                </x-paged-list>
 
 
                                                 <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-4 py-3">
@@ -765,13 +765,15 @@
                                                             Supervisor assignment remarks
                                                         </p>
 
+                                                        <x-paged-list :count="$assignmentRemarks->count()" label="Remarks">
                                                         @foreach ($assignmentRemarks as $remark)
 
-                                                            <p class="mt-1 whitespace-pre-line text-sm leading-6 text-gray-700">
+                                                            <p x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}" class="mt-1 whitespace-pre-line text-sm leading-6 text-gray-700">
                                                                 {{ $remark }}
                                                             </p>
 
                                                         @endforeach
+                                                        </x-paged-list>
 
                                                     </div>
 
@@ -807,9 +809,10 @@
 
                                             <div class="mt-3 space-y-2">
 
+                                                <x-paged-list :count="$job->assignments->count()" label="Assigned mechanics">
                                                 @forelse ($job->assignments as $assignment)
 
-                                                    <div class="flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3">
+                                                    <div x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}" class="flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3">
 
                                                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100">
 
@@ -852,6 +855,7 @@
                                                     </div>
 
                                                 @endforelse
+                                                </x-paged-list>
 
                                             </div>
 
@@ -872,9 +876,10 @@
 
                                                 <div class="mt-3 space-y-2">
 
+                                                    <x-paged-list :count="$job->approvals->count()" label="Approval history">
                                                     @foreach ($job->approvals->sortByDesc('id') as $approval)
 
-                                                        <div class="rounded-lg border border-gray-200 p-4">
+                                                        <div x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}" class="rounded-lg border border-gray-200 p-4">
 
                                                             <div class="flex items-center justify-between gap-3">
 
@@ -909,6 +914,7 @@
                                                         </div>
 
                                                     @endforeach
+                                                    </x-paged-list>
 
                                                 </div>
 

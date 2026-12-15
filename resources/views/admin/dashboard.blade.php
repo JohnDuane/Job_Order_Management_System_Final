@@ -251,7 +251,7 @@
                     {{-- Job Activity --}}
                     <div class="rounded-xl border border-gray-200 bg-white p-5 xl:col-span-2">
 
-                        <div class="flex items-start justify-between">
+                        <div class="flex flex-wrap items-start justify-between gap-y-2">
 
                             <div>
 
@@ -260,20 +260,12 @@
                                 </p>
 
                                 <p class="mt-1 text-xs text-gray-500">
-                                    Job orders created over the selected period
+                                    Job orders by issue date
                                 </p>
 
                             </div>
 
-                            <div class="flex items-center gap-2">
-
-                                <span class="h-2 w-2 rounded-full bg-gray-900"></span>
-
-                                <span class="text-xs text-gray-500">
-                                    Job orders
-                                </span>
-
-                            </div>
+                            @include('partials.activity-period')
 
                         </div>
 
@@ -297,7 +289,7 @@
                             </p>
 
                             <p class="mt-1 text-xs text-gray-500">
-                                Current job order distribution
+                                Current status of all job orders
                             </p>
 
                         </div>
@@ -314,83 +306,27 @@
                         </div>
 
 
-                        <div class="mt-5 space-y-3">
-
-                            <div class="flex items-center justify-between">
-
-                                <div class="flex items-center gap-2">
-
-                                    <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-
-                                    <span class="text-xs text-gray-600">
-                                        Pending
+                        <div class="mt-5 space-y-2">
+                            @foreach ($jobStatusData as $status => $count)
+                                @php
+                                    $dot = match ($status) {
+                                        'pending_approval' => 'bg-amber-400',
+                                        'approved' => 'bg-indigo-500',
+                                        'assigned' => 'bg-violet-500',
+                                        'in_progress' => 'bg-blue-500',
+                                        'completed' => 'bg-green-500',
+                                        'needs_revision' => 'bg-orange-500',
+                                        'rejected' => 'bg-red-500',
+                                    };
+                                @endphp
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="flex items-center gap-2">
+                                        <span class="size-2 rounded-full {{ $dot }}"></span>
+                                        {{ ucfirst(str_replace('_', ' ', $status)) }}
                                     </span>
-
+                                    <span class="font-medium">{{ $count }}</span>
                                 </div>
-
-                                <span class="text-xs font-medium">
-                                    {{ $recentJobs->where('status', 'pending_approval')->count() }}
-                                </span>
-
-                            </div>
-
-
-                            <div class="flex items-center justify-between">
-
-                                <div class="flex items-center gap-2">
-
-                                    <span class="h-2 w-2 rounded-full bg-blue-500"></span>
-
-                                    <span class="text-xs text-gray-600">
-                                        In progress
-                                    </span>
-
-                                </div>
-
-                                <span class="text-xs font-medium">
-                                    {{ $recentJobs->where('status', 'in_progress')->count() }}
-                                </span>
-
-                            </div>
-
-
-                            <div class="flex items-center justify-between">
-
-                                <div class="flex items-center gap-2">
-
-                                    <span class="h-2 w-2 rounded-full bg-green-500"></span>
-
-                                    <span class="text-xs text-gray-600">
-                                        Completed
-                                    </span>
-
-                                </div>
-
-                                <span class="text-xs font-medium">
-                                    {{ $recentJobs->where('status', 'completed')->count() }}
-                                </span>
-
-                            </div>
-
-
-                            <div class="flex items-center justify-between">
-
-                                <div class="flex items-center gap-2">
-
-                                    <span class="h-2 w-2 rounded-full bg-red-500"></span>
-
-                                    <span class="text-xs text-gray-600">
-                                        Rejected
-                                    </span>
-
-                                </div>
-
-                                <span class="text-xs font-medium">
-                                    {{ $recentJobs->where('status', 'rejected')->count() }}
-                                </span>
-
-                            </div>
-
+                            @endforeach
                         </div>
 
                     </div>
@@ -403,7 +339,7 @@
 
                     <div class="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
 
-                        <div>
+                        <div id="dashboard-orders">
 
                             <p class="font-medium">
                                 Recent job orders
@@ -480,7 +416,7 @@
                                         </td>
 
                                         <td class="px-5 py-3.5">
-                                            {{ $job->vehicle->make }}
+                                            {{ $job->vehicle->display_name }}
                                         </td>
 
                                         <td class="px-5 py-3.5 text-gray-600">
@@ -554,6 +490,8 @@
 
                     </div>
 
+                    <x-list-pagination :paginator="$recentJobs" />
+
                 </div>
 
 
@@ -624,205 +562,5 @@
 
     </div>
 
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <script>
-    document.addEventListener('DOMContentLoaded', function () {
-
-        /*
-        |--------------------------------------------------------------------------
-        | Job Activity Chart
-        |--------------------------------------------------------------------------
-        */
-
-        const activityCanvas = document.getElementById('jobActivityChart');
-
-        if (activityCanvas) {
-
-            new Chart(activityCanvas, {
-
-                type: 'line',
-
-                data: {
-
-                    labels: @json($jobActivityLabels),
-
-                    datasets: [
-
-                        {
-                            label: 'Job orders',
-
-                            data: @json($jobActivityData),
-
-                            borderColor: '#111827',
-
-                            backgroundColor: 'rgba(17, 24, 39, 0.05)',
-
-                            borderWidth: 2,
-
-                            fill: true,
-
-                            tension: 0.35,
-
-                            pointRadius: 3,
-
-                            pointHoverRadius: 5
-                        }
-
-                    ]
-                },
-
-                options: {
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    interaction: {
-                        intersect: false,
-                        mode: 'index'
-                    },
-
-                    plugins: {
-
-                        legend: {
-                            display: false
-                        },
-
-                        tooltip: {
-
-                            callbacks: {
-
-                                label: function (context) {
-
-                                    const count = context.raw;
-
-                                    return count === 1
-                                        ? ' 1 job order'
-                                        : ' ' + count + ' job orders';
-
-                                }
-
-                            }
-
-                        }
-
-                    },
-
-                    scales: {
-
-                        y: {
-
-                            beginAtZero: true,
-
-                            ticks: {
-                                precision: 0
-                            },
-
-                            grid: {
-                                color: '#f3f4f6'
-                            }
-
-                        },
-
-                        x: {
-
-                            grid: {
-                                display: false
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            });
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | Job Status Chart
-        |--------------------------------------------------------------------------
-        */
-
-        const statusCanvas = document.getElementById('jobStatusChart');
-
-        if (statusCanvas) {
-
-            const statusData = @json($jobStatusData);
-
-            new Chart(statusCanvas, {
-
-                type: 'doughnut',
-
-                data: {
-
-                    labels: [
-                        'Pending approval',
-                        'Approved',
-                        'Assigned',
-                        'In progress',
-                        'Completed',
-                        'Needs revision'
-                    ],
-
-                    datasets: [
-
-                        {
-
-                            data: [
-                                statusData.pending_approval,
-                                statusData.approved,
-                                statusData.assigned,
-                                statusData.in_progress,
-                                statusData.completed,
-                                statusData.needs_revision
-                            ],
-
-                            backgroundColor: [
-                                '#fbbf24',
-                                '#6366f1',
-                                '#8b5cf6',
-                                '#3b82f6',
-                                '#22c55e',
-                                '#ef4444'
-                            ],
-
-                            borderWidth: 0,
-
-                            cutout: '72%'
-
-                        }
-
-                    ]
-
-                },
-
-                options: {
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    plugins: {
-
-                        legend: {
-                            display: false
-                        }
-
-                    }
-
-                }
-
-            });
-
-        }
-
-    });
-    </script>
-
+    @include('partials.dashboard-charts')
 </x-app-layout>

@@ -32,23 +32,7 @@ class DatabaseSeeder extends Seeder
             );
         }
 
-        if (Customer::count() === 0) {
-            $customer = Customer::create([
-                'first_name' => 'Juan',
-                'middle_name' => null,
-                'last_name' => 'Dela Cruz',
-                'contact_number' => '09171234567',
-                'address' => 'Davao City',
-                'created_by' => $admin->id,
-            ]);
-
-            Vehicle::create([
-                'cust_id' => $customer->cust_id,
-                'plate_number' => 'ABC-1234',
-                'make' => 'Toyota Vios 2022',
-                'engine_model' => '2NR-FE',
-            ]);
-        }
+        $this->seedCustomersAndVehicles($admin);
 
         if (Service::count() === 0) {
             $services = [
@@ -102,6 +86,69 @@ class DatabaseSeeder extends Seeder
                     'service_name' => $name,
                     'job_desc' => $desc,
                     'price' => $price,
+                ]);
+            }
+        }
+    }
+
+    private function seedCustomersAndVehicles(User $admin): void
+    {
+        $customers = [
+            ['Juan', 'Dela Cruz', 'Davao City'],
+            ['Maria', 'Bautista', 'Matina, Davao City'],
+            ['Anton', 'Cruz', 'Buhangin, Davao City'],
+            ['Camille', 'Flores', 'Lanang, Davao City'],
+            ['Daniel', 'Villanueva', 'Toril, Davao City'],
+            ['Elena', 'Mendoza', 'Bajada, Davao City'],
+            ['Francis', 'Aquino', 'Mintal, Davao City'],
+            ['Grace', 'Tan', 'Agdao, Davao City'],
+            ['Hector', 'Rivera', 'Panacan, Davao City'],
+            ['Isabel', 'Mercado', 'Cabantian, Davao City'],
+            ['Jose', 'Rodriguez', 'Talomo, Davao City'],
+            ['Karen', 'Ocampo', 'Catalunan Grande, Davao City'],
+            ['Lorenzo', 'Diaz', 'Calinan, Davao City'],
+            ['Mia', 'Torres', 'Sasa, Davao City'],
+            ['Nico', 'Gonzales', 'Ecoland, Davao City'],
+        ];
+
+        $vehicles = [
+            ['Toyota', 'Vios', 2022, '2NR-FE'],
+            ['Honda', 'City', 2021, 'L15B'],
+            ['Mitsubishi', 'Xpander', 2023, '4A91'],
+            ['Nissan', 'Navara', 2020, 'YD25DDTi'],
+            ['Suzuki', 'Ertiga', 2022, 'K15B'],
+            ['Toyota', 'Fortuner', 2021, '1GD-FTV'],
+            ['Honda', 'Civic', 2019, 'R18Z1'],
+            ['Isuzu', 'D-Max', 2023, '4JJ3-TCX'],
+            ['Mazda', 'CX-5', 2020, 'PE-VPS'],
+            ['Mitsubishi', 'Montero Sport', 2022, '4N15'],
+            ['Toyota', 'Innova', 2020, '1GD-FTV'],
+            ['Suzuki', 'Swift', 2021, 'K12M'],
+            ['Honda', 'Brio', 2023, 'L12B'],
+            ['Nissan', 'Terra', 2022, 'YD25DDTi'],
+            ['Toyota', 'Wigo', 2024, '1KR-VE'],
+        ];
+
+        foreach ($customers as $index => [$firstName, $lastName, $address]) {
+            $customer = Customer::firstOrCreate([
+                'contact_number' => '0917'.(1234567 + $index),
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+            ], [
+                'address' => $address,
+                'created_by' => $admin->id,
+            ]);
+
+            for ($slot = 0; $slot < 5; $slot++) {
+                [$make, $model, $year, $engine] = $vehicles[($index + $slot) % count($vehicles)];
+                $plate = 'ABC-'.(1234 + $index * 5 + $slot);
+
+                Vehicle::firstOrCreate(['plate_number' => $plate], [
+                    'cust_id' => $customer->cust_id,
+                    'make' => $make,
+                    'model' => $model,
+                    'year' => $year,
+                    'engine_model' => $engine,
                 ]);
             }
         }

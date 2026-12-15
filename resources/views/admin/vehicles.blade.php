@@ -395,7 +395,7 @@
 
                                 {{-- Vehicles --}}
                                 <template
-                                    x-for="vehicle in filteredVehicles"
+                                    x-for="vehicle in filteredVehicles.slice((listPage - 1) * 5, listPage * 5)"
                                     :key="vehicle.vehicle_id"
                                 >
 
@@ -409,7 +409,7 @@
 
                                             <p
                                                 class="font-medium text-gray-900"
-                                                x-text="vehicle.make"
+                                                x-text="[vehicle.make, vehicle.model].filter(Boolean).join(' ')"
                                             ></p>
 
                                             <p
@@ -462,6 +462,14 @@
                                                 class="flex items-center
                                                        justify-end gap-2"
                                             >
+
+                                                <a :href="vehicle.history_url"
+                                                    :aria-label="`View history for ${vehicle.plate_number}, ${vehicle.order_count} job orders`"
+                                                    class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50">
+                                                    <i class="ti ti-history text-sm" aria-hidden="true"></i>
+                                                    View history
+                                                    <span class="rounded bg-gray-100 px-1.5 tabular-nums" x-text="vehicle.order_count"></span>
+                                                </a>
 
                                                 {{-- Edit --}}
                                                 <button
@@ -585,6 +593,8 @@
 
                     </div>
 
+                    <x-list-pagination label="Vehicle pages" count="filteredVehicles.length" />
+
                 </div>
 
             </main>
@@ -607,7 +617,7 @@
                     x-show="editModal"
                     x-transition
                     @click.outside="closeEditModal()"
-                    class="w-full max-w-lg overflow-hidden
+                    class="max-h-[90dvh] w-full max-w-lg overflow-y-auto
                            rounded-2xl bg-white shadow-xl"
                 >
 
@@ -667,74 +677,28 @@
                                     Customer / Owner
                                 </label>
 
-                                <select
-                                    id="edit_cust_id"
-                                    name="cust_id"
-                                    x-model="editVehicle.cust_id"
-                                    required
-                                    class="w-full rounded-lg border border-gray-200
-                                           bg-white px-3 py-2.5 text-sm
-                                           focus:border-gray-300 focus:outline-none
-                                           focus:ring-2 focus:ring-gray-100"
-                                >
-
-                                    <option value="" disabled>
-                                        Select customer
-                                    </option>
-
-                                    @foreach ($customers as $customer)
-
-                                        <option
-                                            value="{{ $customer->cust_id }}"
-                                        >
-                                            {{ $customer->first_name }}
-
-                                            {{ $customer->middle_name
-                                                ? $customer->middle_name . ' '
-                                                : ''
-                                            }}
-
-                                            {{ $customer->last_name }}
-                                        </option>
-
-                                    @endforeach
-
-                                </select>
+                                <template x-if="editModal">
+                                    <x-customer-picker id="edit_cust_id" :customers="$customers" editing />
+                                </template>
 
                             </div>
 
 
-                            {{-- Vehicle --}}
-                            <div>
-
-                                <label
-                                    for="edit_make"
-                                    class="mb-1.5 block text-sm font-medium
-                                           text-gray-700"
-                                >
-                                    Vehicle
-                                </label>
-
-                                <input
-                                    id="edit_make"
-                                    type="text"
-                                    name="make"
-                                    x-model="editVehicle.make"
-                                    required
-                                    placeholder="Toyota Vios 2022"
-                                    class="w-full rounded-lg border border-gray-200
-                                           px-3 py-2.5 text-sm
-                                           focus:border-gray-300 focus:outline-none
-                                           focus:ring-2 focus:ring-gray-100"
-                                >
-
-                                <p class="mt-1.5 text-xs text-gray-400">
-                                    Enter the make, model, and year.
-                                    Example: Toyota Vios 2022
-                                </p>
-
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                @foreach (['make' => 'Make', 'model' => 'Model'] as $field => $label)
+                                    <label class="block text-sm font-medium text-gray-700">
+                                        {{ $label }}
+                                        <input type="text" name="{{ $field }}" x-model="editVehicle.{{ $field }}" required maxlength="255"
+                                            class="mt-1.5 block w-full rounded-lg border-gray-200 px-3 py-2.5 text-sm focus:border-gray-300 focus:ring-gray-100">
+                                    </label>
+                                @endforeach
                             </div>
 
+                            <label class="block text-sm font-medium text-gray-700">
+                                Year
+                                <input type="number" name="year" x-model="editVehicle.year" min="1900" max="{{ date('Y') + 1 }}" required
+                                    class="mt-1.5 block w-full rounded-lg border-gray-200 px-3 py-2.5 text-sm focus:border-gray-300 focus:ring-gray-100">
+                            </label>
 
                             {{-- Plate Number --}}
                             <div>
@@ -965,6 +929,13 @@
         function vehicleTable() {
             return {
 
+                listPage: 1,
+
+                init() {
+                    this.$watch('search', () => { this.listPage = 1; });
+                    this.$watch('sort', () => { this.listPage = 1; });
+                },
+
                 searchInput: '',
 
                 search: '',
@@ -994,14 +965,10 @@
                             )
                             : 'No owner';
 
-                        preg_match(
-                            '/\b(19|20)\d{2}\b/',
-                            $vehicle->make,
-                            $yearMatch
-                        );
-
                         return [
                             'vehicle_id' => $vehicle->vehicle_id,
+                            'history_url' => route('admin.vehicles.history', $vehicle),
+                            'order_count' => $vehicle->job_orders_count,
 
                             'cust_id' => $vehicle->cust_id,
 
@@ -1015,7 +982,9 @@
 
                             'engine_model' => $vehicle->engine_model,
 
-                            'year' => $yearMatch[0] ?? null,
+                            'model' => $vehicle->model,
+                            'year' => $vehicle->year,
+                            'display_name' => $vehicle->display_name,
                         ];
 
                     })->values()
@@ -1029,6 +998,8 @@
                     id: null,
                     cust_id: '',
                     make: '',
+                    model: '',
+                    year: '',
                     plate_number: '',
                     engine_model: ''
                 },
@@ -1064,7 +1035,7 @@
                         results = results.filter(vehicle => {
 
                             return (
-                                vehicle.make
+                                vehicle.display_name
                                     .toLowerCase()
                                     .includes(search) ||
 
@@ -1115,19 +1086,19 @@
 
                         if (this.sort === 'za') {
 
-                            return b.make
+                            return b.display_name
                                 .toLowerCase()
                                 .localeCompare(
-                                    a.make.toLowerCase()
+                                    a.display_name.toLowerCase()
                                 );
 
                         }
 
 
-                        return a.make
+                        return a.display_name
                             .toLowerCase()
                             .localeCompare(
-                                b.make.toLowerCase()
+                                b.display_name.toLowerCase()
                             );
 
                     });
@@ -1158,6 +1129,8 @@
                         cust_id: vehicle.cust_id,
 
                         make: vehicle.make || '',
+                        model: vehicle.model || '',
+                        year: vehicle.year ?? '',
 
                         plate_number:
                             vehicle.plate_number || '',
@@ -1197,7 +1170,7 @@
 
                         id: vehicle.vehicle_id,
 
-                        make: vehicle.make,
+                        make: vehicle.display_name,
 
                         owner_name: vehicle.owner_name
 

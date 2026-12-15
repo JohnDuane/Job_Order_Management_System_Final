@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Vehicle;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -18,6 +18,7 @@ class VehicleController extends Controller
     public function index(): View
     {
         $vehicles = Vehicle::with('customer')
+            ->withCount('jobOrders')
             ->orderBy('make')
             ->get();
 
@@ -28,6 +29,20 @@ class VehicleController extends Controller
         return view('admin.vehicles', [
             'vehicles' => $vehicles,
             'customers' => $customers,
+        ]);
+    }
+
+    public function history(Vehicle $vehicle): View
+    {
+        $orders = $vehicle->jobOrders()
+            ->with('services')
+            ->orderByDesc('date_issued')
+            ->orderByDesc('job_order_id')
+            ->paginate(5);
+
+        return view('admin.vehicle-history', [
+            'vehicle' => $vehicle,
+            'orders' => $orders,
         ]);
     }
 
@@ -53,31 +68,7 @@ class VehicleController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'cust_id' => ['required', 'exists:Customer,cust_id'],
-            'make' => ['required', 'string', 'max:255'],
-            'model' => ['required', 'string', 'max:255'],
-            'year' => [
-                'required',
-                'integer',
-                'min:1900',
-                'max:' . (date('Y') + 1),
-            ],
-            'plate_number' => ['required', 'string', 'max:50'],
-            'engine_model' => ['required', 'string', 'max:255'],
-        ]);
-
-        $vehicleDescription =
-            $validated['make'] . ' ' .
-            $validated['model'] . ' ' .
-            $validated['year'];
-
-        Vehicle::create([
-            'cust_id' => $validated['cust_id'],
-            'plate_number' => $validated['plate_number'],
-            'make' => $vehicleDescription,
-            'engine_model' => $validated['engine_model'],
-        ]);
+        Vehicle::create($this->validatedVehicle($request));
 
         return redirect()
             ->route('admin.vehicles')
@@ -91,19 +82,7 @@ class VehicleController extends Controller
         Request $request,
         Vehicle $vehicle
     ): RedirectResponse {
-        $validated = $request->validate([
-            'cust_id' => ['required', 'exists:Customer,cust_id'],
-            'make' => ['required', 'string', 'max:255'],
-            'plate_number' => ['required', 'string', 'max:50'],
-            'engine_model' => ['required', 'string', 'max:255'],
-        ]);
-
-        $vehicle->update([
-            'cust_id' => $validated['cust_id'],
-            'make' => $validated['make'],
-            'plate_number' => $validated['plate_number'],
-            'engine_model' => $validated['engine_model'],
-        ]);
+        $vehicle->update($this->validatedVehicle($request));
 
         return redirect()
             ->route('admin.vehicles')
@@ -124,5 +103,25 @@ class VehicleController extends Controller
         return redirect()
             ->route('admin.vehicles')
             ->with('success', 'Vehicle deleted successfully.');
+    }
+
+    /**
+     * @return array{cust_id: int|string, make: string, model: string, year: int|string, plate_number: string, engine_model: string}
+     */
+    private function validatedVehicle(Request $request): array
+    {
+        return $request->validate([
+            'cust_id' => ['required', 'exists:Customer,cust_id'],
+            'make' => ['required', 'string', 'max:255'],
+            'model' => ['required', 'string', 'max:255'],
+            'year' => [
+                'required',
+                'integer',
+                'min:1900',
+                'max:'.(date('Y') + 1),
+            ],
+            'plate_number' => ['required', 'string', 'max:50'],
+            'engine_model' => ['required', 'string', 'max:255'],
+        ]);
     }
 }

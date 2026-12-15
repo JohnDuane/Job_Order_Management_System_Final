@@ -50,7 +50,7 @@
         <a
             href="{{ route('admin.vehicles') }}"
             class="flex items-center gap-2.5 px-3 py-2 rounded-lg
-            {{ request()->routeIs('admin.vehicles')
+            {{ request()->routeIs('admin.vehicles', 'admin.vehicles.history')
                 ? 'bg-[#f5d1d1] shadow-sm font-medium text-gray-900'
                 : 'text-gray-500 hover:bg-white/70' }}"
         >
@@ -302,7 +302,7 @@
             <a
                 href="{{ route('admin.vehicles') }}"
                 class="flex items-center gap-3 rounded-lg px-3 py-2.5
-                {{ request()->routeIs('admin.vehicles')
+                {{ request()->routeIs('admin.vehicles', 'admin.vehicles.history')
                     ? 'bg-[#f5d1d1] font-medium text-gray-900'
                     : 'text-gray-500 hover:bg-white/70' }}"
             >

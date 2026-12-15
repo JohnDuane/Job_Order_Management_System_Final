@@ -453,9 +453,7 @@
                 </div>
 
                 {{-- Pagination --}}
-                <div class="mt-5">
-                    {{ $services->links() }}
-                </div>
+                <x-list-pagination :paginator="$services" />
 
             </main>
 

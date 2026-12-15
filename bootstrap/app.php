@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\PreventAuthenticatedPageCaching;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\SetTeamUrlDefaults;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
+            EnsureAccountIsActive::class,
             SetTeamUrlDefaults::class,
             PreventAuthenticatedPageCaching::class,
         ]);

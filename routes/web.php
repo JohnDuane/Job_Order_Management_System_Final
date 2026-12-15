@@ -5,8 +5,8 @@ use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\JobOrderController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\JobOrderPdfController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('welcome'));
@@ -25,6 +25,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
     Route::get('/staff', [UserController::class, 'index'])->name('staff');
+    Route::patch('/staff/{user}/status', [UserController::class, 'updateStatus'])->name('staff.status.update');
+    Route::put('/staff/{user}/password', [UserController::class, 'updatePassword'])->name('staff.password.update');
     Route::put('/staff/{user}', [UserController::class, 'update'])->name('staff.update');
     Route::delete('/staff/{user}', [UserController::class, 'destroy'])->name('staff.destroy');
 
@@ -37,6 +39,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/users/addvehicles', [VehicleController::class, 'create'])->name('users.addvehicles');
     Route::post('/users/addvehicles', [VehicleController::class, 'store'])->name('users.addvehicles.store');
     Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles');
+    Route::get('/vehicles/{vehicle}/history', [VehicleController::class, 'history'])->name('vehicles.history');
     Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
     Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
 
@@ -78,7 +81,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-//FOR PDF
+// FOR PDF
 Route::get('/admin/job-orders/{jobOrder}/pdf', [JobOrderPdfController::class, 'show'])
     ->name('admin.job-orders.pdf');
 

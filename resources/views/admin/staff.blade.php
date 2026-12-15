@@ -374,6 +374,8 @@
                                         Role
                                     </th>
 
+                                    <th class="whitespace-nowrap px-5 py-3 font-normal">Status</th>
+
                                     <th class="whitespace-nowrap px-5 py-3 text-right font-normal">
                                         Action
                                     </th>
@@ -386,7 +388,7 @@
                             <tbody>
 
                                 {{-- Staff Rows --}}
-                                <template x-for="staff in filteredStaff" :key="staff.id">
+                                <template x-for="staff in paginatedStaff" :key="staff.id">
 
                                     <tr
                                         class="border-b border-gray-100
@@ -402,7 +404,8 @@
                                                            items-center justify-center
                                                            rounded-full bg-gray-100">
 
-                                                    <i class="ti ti-user text-gray-500"></i>
+                                                    <span aria-hidden="true" class="text-xs font-semibold text-gray-700"
+                                                        x-text="staff.initials"></span>
 
                                                 </div>
 
@@ -445,6 +448,12 @@
                                         </td>
 
 
+                                        <td class="px-5 py-3">
+                                            <span class="inline-flex rounded-md px-2.5 py-1 text-xs font-medium"
+                                                :class="staff.status === 'active' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'"
+                                                x-text="staff.status === 'active' ? 'Active' : 'Disabled'"></span>
+                                        </td>
+
                                         {{-- Action --}}
                                         <td class="px-5 py-3 text-right">
 
@@ -468,6 +477,14 @@
 
                                                 </button>
 
+
+                                                <button type="button" x-show="!staff.is_current_user"
+                                                    :popovertarget="'staff-status-' + staff.id"
+                                                    class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium"
+                                                    :class="staff.status === 'active' ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-green-200 text-green-700 hover:bg-green-50'">
+                                                    <i class="ti text-sm" :class="staff.status === 'active' ? 'ti-ban' : 'ti-user-check'"></i>
+                                                    <span x-text="staff.status === 'active' ? 'Disable account' : 'Activate account'"></span>
+                                                </button>
 
                                                 {{-- Delete --}}
                                                 <button type="button" x-show="!staff.is_current_user"
@@ -495,7 +512,7 @@
                                 {{-- No Results --}}
                                 <tr x-show="filteredStaff.length === 0">
 
-                                    <td colspan="4" class="px-5 py-14 text-center">
+                                    <td colspan="5" class="px-5 py-14 text-center">
 
                                         <div class="flex flex-col items-center">
 
@@ -547,6 +564,7 @@
 
                     </div>
 
+                    <x-list-pagination label="Staff pages" page="page" pages="pageCount" />
                 </div>
 
             </main>
@@ -595,6 +613,7 @@
 
                 {{-- Update Form --}}
                 <form method="POST"
+                    @submit="confirmRoleChange($event)"
                     :action="selectedStaff
                         ?
                         '{{ url('/admin/staff') }}/' + selectedStaff.id :
@@ -690,7 +709,7 @@
                                 Role
                             </label>
 
-                            <select name="role" x-model="selectedStaff.role" required
+                            <select name="role" x-ref="staffRole" :value="selectedStaff?.role" required
                                 :disabled="selectedStaff?.is_current_user"
                                 class="w-full rounded-lg border border-gray-200 px-3 py-2.5
                                     text-sm focus:border-gray-400 focus:outline-none
@@ -714,7 +733,7 @@
                             </select>
 
 
-                            <input x-show="selectedStaff?.is_current_user" type="hidden" name="role"
+                            <input :disabled="!selectedStaff?.is_current_user" type="hidden" name="role"
                                 :value="selectedStaff?.role ?? ''">
 
 
@@ -733,6 +752,12 @@
 
                     </div>
 
+
+                    <button type="button" x-show="!selectedStaff?.is_current_user" @click="modal = 'password'"
+                        class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:underline">
+                        <i class="ti ti-key" aria-hidden="true"></i>
+                        Change password
+                    </button>
 
                     {{-- Buttons --}}
                     <div class="mt-6 flex justify-end gap-2">
@@ -754,12 +779,135 @@
 
                     </div>
 
+                    <dialog x-ref="roleChangeDialog" aria-labelledby="confirm-role-title" aria-describedby="confirm-role-description"
+                        class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/50">
+                        <h2 id="confirm-role-title" class="text-lg font-semibold text-gray-900">
+                            Change this account’s role?
+                        </h2>
+                        <div id="confirm-role-description" class="mt-3 space-y-2 text-sm text-gray-600">
+                            <p class="break-words">
+                                <strong class="text-gray-900" x-text="selectedStaff?.full_name"></strong>
+                                (<span x-text="selectedStaff?.email"></span>)
+                                will change from <span x-text="formatRole(selectedStaff?.role)"></span> to <strong x-text="formatRole(pendingRole)"></strong>.
+                            </p>
+                            <p x-show="pendingRole === 'admin'">This will let them manage staff accounts, change roles, and delete accounts.</p>
+                        </div>
+                        <div class="mt-6 flex flex-wrap justify-end gap-2">
+                            <button type="button" autofocus @click="$refs.roleChangeDialog.close()"
+                                class="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                Cancel
+                            </button>
+                            <button type="submit" name="confirm_role_change" value="1"
+                                class="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800">
+                                Confirm role change
+                            </button>
+                        </div>
+                    </dialog>
                 </form>
 
             </div>
 
         </div>
 
+
+        <template x-if="modal === 'password'">
+            <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+                @keydown.escape.window="modal = null" @click.self="modal = null">
+                <form method="POST" :action="selectedStaff.password_url" role="dialog" aria-modal="true"
+                    aria-labelledby="change-password-title"
+                    class="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+                    @csrf
+                    @method('PUT')
+
+                    <h2 id="change-password-title" class="text-lg font-semibold text-gray-900">Change password</h2>
+                    <p class="mt-1 break-words text-sm text-gray-600" x-text="selectedStaff.email"></p>
+
+                    <label for="staff-current-password" class="mt-5 block text-sm font-medium text-gray-700">
+                        Staff member’s current password
+                    </label>
+                    <x-password-toggle class="mt-1.5">
+                        <input id="staff-current-password" type="password" x-bind:type="visible ? 'text' : 'password'" name="current_password" autocomplete="current-password"
+                            required x-init="$nextTick(() => $el.focus())"
+                            class="block w-full pr-12 rounded-lg border-gray-200 text-sm focus:border-gray-400 focus:ring-gray-100">
+                    </x-password-toggle>
+
+                    <label for="staff-password" class="mt-4 block text-sm font-medium text-gray-700">New password</label>
+                    <x-password-toggle class="mt-1.5">
+                        <input id="staff-password" type="password" x-bind:type="visible ? 'text' : 'password'" name="password" autocomplete="new-password"
+                            required minlength="12" aria-describedby="staff-password-help"
+                            class="block w-full pr-12 rounded-lg border-gray-200 text-sm focus:border-gray-400 focus:ring-gray-100">
+                    </x-password-toggle>
+                    <p id="staff-password-help" class="mt-2 text-sm text-gray-600">
+                        Use at least 12 characters, including uppercase and lowercase letters, a number,
+                        and a special character such as !, @, or #.
+                    </p>
+
+                    <label for="staff-password-confirmation" class="mt-4 block text-sm font-medium text-gray-700">
+                        Confirm new password
+                    </label>
+                    <x-password-toggle class="mt-1.5">
+                        <input id="staff-password-confirmation" type="password" x-bind:type="visible ? 'text' : 'password'" name="password_confirmation"
+                            autocomplete="new-password" required
+                            class="block w-full pr-12 rounded-lg border-gray-200 text-sm focus:border-gray-400 focus:ring-gray-100">
+                    </x-password-toggle>
+
+                    <div class="mt-6 flex justify-end gap-2">
+                        <button type="button" @click="modal = 'update'"
+                            class="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">
+                            Cancel
+                        </button>
+                        <button type="submit" class="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800">
+                            Save password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </template>
+
+        {{-- Account status confirmation --}}
+        @foreach ($staffData as $account)
+            @continue($account['is_current_user'])
+            @php($disabling = $account['status'] === 'active')
+
+            <div popover id="staff-status-{{ $account['id'] }}" role="dialog"
+                aria-labelledby="staff-status-title-{{ $account['id'] }}"
+                class="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border-0 bg-white p-6 shadow-xl backdrop:bg-black/40">
+                <div class="flex items-start gap-4">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full {{ $disabling ? 'bg-amber-50' : 'bg-green-50' }}">
+                        <i class="ti text-xl {{ $disabling ? 'ti-ban text-amber-600' : 'ti-user-check text-green-600' }}"></i>
+                    </div>
+
+                    <div class="min-w-0">
+                        <h2 id="staff-status-title-{{ $account['id'] }}" class="text-lg font-semibold text-gray-900">
+                            {{ $disabling ? 'Disable staff account?' : 'Activate staff account?' }}
+                        </h2>
+                        <p class="mt-1 break-words text-sm text-gray-500">
+                            Are you sure you want to {{ $disabling ? 'disable' : 'activate' }} the account for
+                            <span class="font-medium text-gray-700">{{ $account['full_name'] }}</span>
+                            ({{ $account['email'] }})?
+                        </p>
+                        <p class="mt-2 text-xs text-gray-500">
+                            {{ $disabling ? 'They will lose access until an admin activates their account.' : 'They will be able to sign in again.' }}
+                        </p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ $account['status_url'] }}" class="mt-6 flex flex-wrap justify-end gap-2">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="status" value="{{ $disabling ? 'disabled' : 'active' }}">
+
+                    <button type="button" autofocus popovertarget="staff-status-{{ $account['id'] }}" popovertargetaction="hide"
+                        class="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="rounded-lg px-4 py-2.5 text-sm font-medium text-white {{ $disabling ? 'bg-amber-700 hover:bg-amber-800' : 'bg-green-700 hover:bg-green-800' }}">
+                        {{ $disabling ? 'Disable account' : 'Activate account' }}
+                    </button>
+                </form>
+            </div>
+        @endforeach
 
         {{-- =========================================================
              DELETE MODAL
@@ -863,6 +1011,27 @@
 
                     role: 'all',
 
+                    page: 1,
+                    perPage: 5,
+
+                    init() {
+                        for (const field of ['search', 'sort', 'role']) {
+                            this.$watch(field, () => {
+                                this.page = 1;
+                            });
+                        }
+                    },
+
+                    get pageCount() {
+                        return Math.ceil(this.filteredStaff.length / this.perPage);
+                    },
+
+                    get paginatedStaff() {
+                        const start = (this.page - 1) * this.perPage;
+
+                        return this.filteredStaff.slice(start, start + this.perPage);
+                    },
+
 
                     /*
                     |--------------------------------------------------------------------------
@@ -872,6 +1041,7 @@
                     | IMPORTANT:
                     | null = no modal is open
                     | 'update' = update modal
+                    | 'password' = change password modal
                     | 'delete' = delete modal
                     |
                     */
@@ -886,6 +1056,17 @@
                     */
 
                     selectedStaff: null,
+
+                    pendingRole: null,
+
+                    confirmRoleChange(event) {
+                        this.pendingRole = this.$refs.staffRole.value;
+
+                        if (this.pendingRole !== this.selectedStaff.role && event.submitter?.name !== 'confirm_role_change') {
+                            event.preventDefault();
+                            this.$refs.roleChangeDialog.showModal();
+                        }
+                    },
 
 
                     /*
@@ -1047,6 +1228,7 @@
 
                     reset() {
 
+                        this.page = 1;
                         this.search = '';
 
                         this.sort = 'az';

@@ -16,12 +16,6 @@
     @include('partials.favicon')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    {{-- Tabler Icons --}}
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2/dist/tabler-icons.min.css"
-    >
 </head>
 
 

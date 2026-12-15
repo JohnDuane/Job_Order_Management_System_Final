@@ -328,7 +328,7 @@
                                         Password
                                     </label>
 
-                                    <div class="relative mt-1.5">
+                                    <x-password-toggle class="mt-1.5">
 
                                         <i
                                             class="ti ti-lock absolute left-3 top-1/2
@@ -337,20 +337,21 @@
 
                                         <input
                                             id="password"
-                                            type="password"
+                                            type="password" x-bind:type="visible ? 'text' : 'password'"
                                             name="password"
+                                            aria-describedby="password-requirements"
                                             required
                                             autocomplete="new-password"
-                                            placeholder="Create password"
+                                            placeholder="Use at least 12 characters"
                                             class="block w-full rounded-lg border border-gray-200
-                                                   py-2.5 pl-10 pr-3 text-sm text-gray-900
+                                                   py-2.5 pl-10 pr-12 text-sm text-gray-900
                                                    placeholder:text-gray-400
                                                    focus:border-gray-400
                                                    focus:outline-none
                                                    focus:ring-2 focus:ring-gray-100"
                                         >
 
-                                    </div>
+                                    </x-password-toggle>
 
                                     <x-input-error
                                         :messages="$errors->get('password')"
@@ -370,7 +371,7 @@
                                         Confirm password
                                     </label>
 
-                                    <div class="relative mt-1.5">
+                                    <x-password-toggle class="mt-1.5">
 
                                         <i
                                             class="ti ti-lock-check absolute left-3 top-1/2
@@ -379,20 +380,20 @@
 
                                         <input
                                             id="password_confirmation"
-                                            type="password"
+                                            type="password" x-bind:type="visible ? 'text' : 'password'"
                                             name="password_confirmation"
                                             required
                                             autocomplete="new-password"
                                             placeholder="Confirm password"
                                             class="block w-full rounded-lg border border-gray-200
-                                                   py-2.5 pl-10 pr-3 text-sm text-gray-900
+                                                   py-2.5 pl-10 pr-12 text-sm text-gray-900
                                                    placeholder:text-gray-400
                                                    focus:border-gray-400
                                                    focus:outline-none
                                                    focus:ring-2 focus:ring-gray-100"
                                         >
 
-                                    </div>
+                                    </x-password-toggle>
 
                                     <x-input-error
                                         :messages="$errors->get('password_confirmation')"

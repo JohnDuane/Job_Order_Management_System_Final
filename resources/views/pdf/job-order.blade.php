@@ -29,7 +29,7 @@
         ($customer->last_name ?? '')
     );
 
-    $vehicleName = trim(($vehicle->make ?? '') . ' ' . ($vehicle->model ?? ''));
+    $vehicleName = $vehicle?->display_name ?? '';
 
     $dateIssued = $jobOrder->date_issued
         ? \Carbon\Carbon::parse($jobOrder->date_issued)->format('M d, Y')

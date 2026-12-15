@@ -15,13 +15,6 @@
     @include('partials.favicon')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    {{-- Tabler Icons --}}
-    <link
-        rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2/dist/tabler-icons.min.css"
-    >
-
 </head>
 
 
@@ -170,7 +163,7 @@
                         </label>
 
 
-                        <div class="relative mt-1.5">
+                        <x-password-toggle class="mt-1.5">
 
                             <i
                                 class="ti ti-lock absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -179,13 +172,13 @@
 
                             <input
                                 id="password"
-                                type="password"
+                                type="password" x-bind:type="visible ? 'text' : 'password'"
                                 name="password"
                                 required
                                 autocomplete="current-password"
                                 placeholder="Enter your password"
                                 class="block w-full rounded-lg border border-gray-200
-                                       py-2.5 pl-10 pr-3 text-sm text-gray-900
+                                       py-2.5 pl-10 pr-12 text-sm text-gray-900
                                        placeholder:text-gray-400
                                        focus:border-gray-400
                                        focus:outline-none
@@ -193,7 +186,7 @@
                                        focus:ring-gray-100"
                             >
 
-                        </div>
+                        </x-password-toggle>
 
 
                         @if ($errors->get('password'))

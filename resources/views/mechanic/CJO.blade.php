@@ -72,7 +72,7 @@
                                         'vehicles' => $c->vehicles->map(function ($v) {
                                             return [
                                                 'id' => (string) $v->vehicle_id,
-                                                'make' => $v->make,
+                                                'display_name' => $v->display_name,
                                                 'plate' => $v->plate_number,
                                             ];
                                         })->values(),
@@ -112,7 +112,7 @@
                                 if (!search) return this.selectedCustomer.vehicles;
 
                                 return this.selectedCustomer.vehicles.filter(vehicle =>
-                                    `${vehicle.make} ${vehicle.plate}`
+                                    `${vehicle.display_name} ${vehicle.plate}`
                                         .toLowerCase()
                                         .includes(search)
                                 );
@@ -137,7 +137,7 @@
                                 this.vehicle = vehicle.id;
 
                                 this.vehicleSearch =
-                                    `${vehicle.make} · ${vehicle.plate}`;
+                                    `${vehicle.display_name} · ${vehicle.plate}`;
 
                                 this.vehicleOpen = false;
                             }
@@ -214,6 +214,8 @@
 
                                 {{-- Customer Dropdown --}}
                                 <div
+                                    x-data="{ listPage: 1 }"
+                                    x-init="$watch('customerSearch', () => listPage = 1); $watch('customerOpen', () => listPage = 1)"
                                     x-show="customerOpen"
                                     x-cloak
                                     @click.outside="customerOpen = false"
@@ -240,7 +242,7 @@
 
 
                                         <template
-                                            x-for="customerItem in filteredCustomers"
+                                            x-for="customerItem in filteredCustomers.slice((listPage - 1) * 5, listPage * 5)"
                                             :key="customerItem.id"
                                         >
 
@@ -293,6 +295,8 @@
                                         </template>
 
                                     </div>
+
+                                    <x-list-pagination label="Customer pages" count="filteredCustomers.length" />
 
                                 </div>
 
@@ -360,6 +364,8 @@
 
                                 {{-- Vehicle Dropdown --}}
                                 <div
+                                    x-data="{ listPage: 1 }"
+                                    x-init="$watch('vehicleSearch', () => listPage = 1); $watch('vehicleOpen', () => listPage = 1)"
                                     x-show="vehicleOpen && selectedCustomer"
                                     x-cloak
                                     @click.outside="vehicleOpen = false"
@@ -387,7 +393,7 @@
 
                                         {{-- Vehicles --}}
                                         <template
-                                            x-for="vehicleItem in filteredVehicles"
+                                            x-for="vehicleItem in filteredVehicles.slice((listPage - 1) * 5, listPage * 5)"
                                             :key="vehicleItem.id"
                                         >
 
@@ -411,7 +417,7 @@
 
                                                     <p
                                                         class="text-sm font-medium text-gray-900"
-                                                        x-text="vehicleItem.make"
+                                                        x-text="vehicleItem.display_name"
                                                     ></p>
 
                                                     <p
@@ -434,6 +440,8 @@
 
                                     </div>
 
+                                    <x-list-pagination label="Vehicle pages" count="filteredVehicles.length" />
+
                                 </div>
 
                             </div>
@@ -455,55 +463,53 @@
                         </p>
 
 
-                        {{-- Services --}}
-                        <div class="mb-4">
+                        @php
+                            $selectedIds = old('service_ids', isset($jobOrder) ? $jobOrder->services->modelKeys() : []);
+                            $catalog = $services->map->only(['service_id', 'service_name', 'price']);
+                        @endphp
 
-                            <label class="block text-sm font-medium mb-1.5">
+                        <fieldset class="mb-5 min-w-0" x-data="servicePicker(@js($catalog), @js((array) $selectedIds))">
+                            <legend class="mb-2 text-sm font-medium">
                                 Services
-                            </label>
+                                <span class="ml-2 text-xs text-gray-500" aria-live="polite"
+                                    x-text="selectedIds.length + ' selected'"></span>
+                            </legend>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-
-                                @foreach ($services as $service)
-
-                                    <label
-                                        class="flex items-center gap-3 rounded-lg border border-gray-200 p-3 hover:bg-gray-50 cursor-pointer"
-                                    >
-
-                                        <input
-                                            type="checkbox"
-                                            name="service_ids[]"
-                                            value="{{ $service->service_id }}"
-                                            @checked(
-                                                in_array(
-                                                    $service->service_id,
-                                                    old(
-                                                        'service_ids',
-                                                        isset($jobOrder)
-                                                            ? $jobOrder->services->pluck('service_id')->all()
-                                                            : []
-                                                    )
-                                                )
-                                            )
-                                            class="rounded border-gray-300 text-gray-900 focus:ring-gray-200"
-                                        >
-
-                                        <span class="flex-1 text-sm">
-                                            {{ $service->service_name }}
-                                        </span>
-
-                                        <span class="text-xs text-gray-500">
-                                            ₱{{ number_format($service->price, 2) }}
-                                        </span>
-
-                                    </label>
-
-                                @endforeach
-
+                            <div class="mb-3 flex flex-wrap gap-2">
+                                <div class="relative min-w-0 flex-1">
+                                    <i class="ti ti-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"></i>
+                                    <input type="search" aria-label="Search services" placeholder="Search services"
+                                        x-model="search" @input="page = 1" @keydown.enter.prevent
+                                        class="w-full rounded-lg border-gray-200 py-2 pl-9 text-sm focus:border-gray-400 focus:ring-gray-100">
+                                </div>
+                                <select aria-label="Sort services by name" x-model="sort" @change="page = 1"
+                                    class="rounded-lg border-gray-200 py-2 pl-3 pr-9 text-sm focus:border-gray-400 focus:ring-gray-100">
+                                    <option value="az">A–Z</option>
+                                    <option value="za">Z–A</option>
+                                </select>
                             </div>
 
-                        </div>
+                            <template x-for="id in selectedIds" :key="id">
+                                <input type="hidden" name="service_ids[]" :value="id">
+                            </template>
 
+                            <div x-ref="serviceList" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <template x-for="service in visibleServices" :key="service.service_id">
+                                    <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 p-3 hover:bg-gray-50">
+                                        <input type="checkbox" :value="String(service.service_id)" x-model="selectedIds"
+                                            class="rounded border-gray-300 text-gray-900 focus:ring-gray-200">
+                                        <span class="min-w-0 flex-1 break-words text-sm" x-text="service.service_name"></span>
+                                        <span class="text-xs text-gray-500" x-text="formatPrice(service.price)"></span>
+                                    </label>
+                                </template>
+                            </div>
+
+                            <p x-show="!results.length" x-cloak class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600"
+                                x-text="search.trim() ? 'No matching services. Try another name.' : 'No services available.'"></p>
+
+                            <x-list-pagination label="Service pages" page="page" pages="pageCount"
+                                previous="changePage(page - 1)" next="changePage(page + 1)" />
+                        </fieldset>
 
                         {{-- Problem Description --}}
                         <div class="mb-4">

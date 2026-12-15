@@ -227,7 +227,7 @@
 
 
                                     <p class="text-xs text-gray-500 mt-1">
-                                        {{ $job->vehicle->make }}
+                                        {{ $job->vehicle->display_name }}
                                         ·
                                         {{ $job->vehicle->model ?? '' }}
                                         ·
@@ -326,9 +326,10 @@
 
                                             <div class="space-y-2 max-h-64 overflow-y-auto">
 
+                                                <x-paged-list :count="$mechanics->count()" label="Mechanics">
                                                 @forelse ($mechanics as $m)
 
-                                                    <label
+                                                    <label x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}"
                                                         class="flex items-center gap-3 rounded-lg border border-gray-200 p-3 cursor-pointer hover:bg-gray-50"
                                                     >
 
@@ -359,6 +360,7 @@
                                                     </div>
 
                                                 @endforelse
+                                                </x-paged-list>
 
                                             </div>
 
@@ -460,23 +462,7 @@
 
 
                 {{-- Pagination --}}
-                @if($jobs->hasPages())
-
-                    <div class="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-
-                        <p class="text-sm text-gray-500">
-                            Page {{ $jobs->currentPage() }}
-                            of
-                            {{ $jobs->lastPage() }}
-                        </p>
-
-                        <div>
-                            {{ $jobs->links() }}
-                        </div>
-
-                    </div>
-
-                @endif
+                <x-list-pagination :paginator="$jobs" />
 
             </main>
 

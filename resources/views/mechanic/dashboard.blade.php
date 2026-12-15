@@ -78,7 +78,7 @@
                         </p>
 
                         <p class="mt-1 text-2xl font-medium">
-                            {{ $recentJobs->where('status', 'assigned')->count() }}
+                            {{ $jobStatusData['assigned'] }}
                         </p>
 
                     </div>
@@ -112,7 +112,7 @@
                         </p>
 
                         <p class="mt-1 text-2xl font-medium">
-                            {{ $recentJobs->where('status', 'in_progress')->count() }}
+                            {{ $jobStatusData['in_progress'] }}
                         </p>
 
                     </div>
@@ -145,7 +145,7 @@
                         </p>
 
                         <p class="mt-1 text-2xl font-medium">
-                            {{ $jobCountYear }}
+                            {{ $completedThisYear }}
                         </p>
 
                     </div>
@@ -179,11 +179,7 @@
 
                         <p class="mt-1 text-2xl font-medium">
 
-                            {{
-                                \App\Models\JobOrder::where('created_by', auth()->id())
-                                    ->where('status', 'needs_revision')
-                                    ->count()
-                            }}
+                            {{ $jobStatusData['needs_revision'] }}
 
                         </p>
 
@@ -210,7 +206,7 @@
                             </p>
 
                             <p class="mt-1 text-xs text-gray-500">
-                                Current workload
+                                Current status of all your job orders
                             </p>
 
                         </div>
@@ -229,7 +225,7 @@
                     {{-- Work Activity --}}
                     <div class="rounded-xl border border-gray-200 bg-white p-5 lg:col-span-2">
 
-                        <div class="flex items-start justify-between gap-4 mb-4">
+                        <div class="flex flex-wrap items-start justify-between gap-y-2 gap-4 mb-4">
 
                             <div>
 
@@ -238,37 +234,20 @@
                                 </p>
 
                                 <p class="mt-1 text-xs text-gray-500">
-                                    Job Order Status Activity
+                                    Current status by issue date
                                 </p>
 
                             </div>
 
 
-                            <select
-                                id="activityPeriod"
-                                class="rounded-lg border border-gray-200
-                                       bg-white px-3 py-1.5 text-xs
-                                       text-gray-600 focus:border-gray-300
-                                       focus:outline-none focus:ring-2
-                                       focus:ring-gray-100"
-                            >
-
-                                <option value="months">
-                                    Last 6 months
-                                </option>
-
-                                <option value="weeks">
-                                    Last 6 weeks
-                                </option>
-
-                            </select>
+                            @include('partials.activity-period')
 
                         </div>
 
 
                         <div class="h-64">
 
-                            <canvas id="activityChart"></canvas>
+                            <canvas id="jobActivityChart"></canvas>
 
                         </div>
 
@@ -290,7 +269,7 @@
 
                         <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
 
-                            <div>
+                            <div id="dashboard-orders">
 
                                 <p class="font-medium">
                                     Recent job orders
@@ -315,7 +294,7 @@
 
                         <div class="divide-y divide-gray-100">
 
-                            @forelse($recentJobs->take(5) as $job)
+                            @forelse($recentJobs as $job)
 
                                 <div class="flex items-center justify-between gap-4 px-5 py-4 hover:bg-gray-50 transition">
 
@@ -372,7 +351,7 @@
 
                                         <p class="mt-0.5 truncate text-xs text-gray-500">
 
-                                            {{ $job->vehicle->make ?? '' }}
+                                            {{ $job->vehicle->display_name ?? '' }}
 
                                             {{ $job->vehicle->model ?? '' }}
 
@@ -424,6 +403,8 @@
                             @endforelse
 
                         </div>
+
+                    <x-list-pagination :paginator="$recentJobs" />
 
                     </div>
 
@@ -581,7 +562,9 @@
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
 
-                    {{-- Today's workload --}}
+                    @php
+                        $workload = max(1, $jobStatusData['assigned'] + $jobStatusData['in_progress'] + $jobStatusData['needs_revision']);
+                    @endphp
                     <div class="rounded-xl border border-gray-200 bg-white p-5">
 
                         <div class="flex items-center justify-between">
@@ -589,7 +572,7 @@
                             <div>
 
                                 <p class="font-medium">
-                                    Today's workload
+                                    Current workload
                                 </p>
 
                                 <p class="mt-1 text-xs text-gray-500">
@@ -621,7 +604,7 @@
                                     </span>
 
                                     <span class="text-xs font-medium">
-                                        {{ $recentJobs->where('status', 'assigned')->count() }}
+                                        {{ $jobStatusData['assigned'] }}
                                     </span>
 
                                 </div>
@@ -631,7 +614,7 @@
 
                                     <div
                                         class="h-full rounded-full bg-blue-500"
-                                        style="width: {{ min($recentJobs->where('status', 'assigned')->count() * 20, 100) }}%"
+                                        style="width: {{ round($jobStatusData['assigned'] * 100 / $workload, 1) }}%"
                                     ></div>
 
                                 </div>
@@ -650,7 +633,7 @@
                                     </span>
 
                                     <span class="text-xs font-medium">
-                                        {{ $recentJobs->where('status', 'in_progress')->count() }}
+                                        {{ $jobStatusData['in_progress'] }}
                                     </span>
 
                                 </div>
@@ -660,7 +643,7 @@
 
                                     <div
                                         class="h-full rounded-full bg-amber-500"
-                                        style="width: {{ min($recentJobs->where('status', 'in_progress')->count() * 20, 100) }}%"
+                                        style="width: {{ round($jobStatusData['in_progress'] * 100 / $workload, 1) }}%"
                                     ></div>
 
                                 </div>
@@ -680,9 +663,7 @@
 
                                     <span class="text-xs font-medium">
                                         {{
-                                            \App\Models\JobOrder::where('created_by', auth()->id())
-                                                ->where('status', 'needs_revision')
-                                                ->count()
+                                            $jobStatusData['needs_revision']
                                         }}
                                     </span>
 
@@ -693,12 +674,7 @@
 
                                     <div
                                         class="h-full rounded-full bg-red-500"
-                                        style="width: {{ min(
-                                            \App\Models\JobOrder::where('created_by', auth()->id())
-                                                ->where('status', 'needs_revision')
-                                                ->count() * 20,
-                                            100
-                                        ) }}%"
+                                        style="width: {{ round($jobStatusData['needs_revision'] * 100 / $workload, 1) }}%"
                                     ></div>
 
                                 </div>
@@ -778,400 +754,5 @@
 
     </div>
 
-
-
-    {{-- ================================================= --}}
-    {{-- CHART.JS --}}
-    {{-- ================================================= --}}
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-
-    <script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    /*
-    |--------------------------------------------------------------------------
-    | Job Status Chart
-    |--------------------------------------------------------------------------
-    */
-
-    const statusCanvas = document.getElementById('jobStatusChart');
-
-    if (statusCanvas) {
-
-        new Chart(statusCanvas, {
-
-            type: 'doughnut',
-
-            data: {
-
-                labels: [
-                    'Assigned',
-                    'In Progress',
-                    'Completed',
-                    'Needs Revision'
-                ],
-
-                datasets: [{
-
-                    data: [
-
-                        {{ $jobStatusData['assigned'] ?? 0 }},
-
-                        {{ $jobStatusData['in_progress'] ?? 0 }},
-
-                        {{ $jobStatusData['completed'] ?? 0 }},
-
-                        {{ $jobStatusData['needs_revision'] ?? 0 }}
-
-                    ],
-
-                    backgroundColor: [
-                        '#3b82f6',
-                        '#f59e0b',
-                        '#22c55e',
-                        '#ef4444'
-                    ],
-
-                    borderWidth: 0
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                cutout: '72%',
-
-                plugins: {
-
-                    legend: {
-
-                        position: 'bottom',
-
-                        labels: {
-
-                            usePointStyle: true,
-
-                            pointStyle: 'circle',
-
-                            padding: 16,
-
-                            font: {
-                                size: 11
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        });
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Work Activity Chart
-    |--------------------------------------------------------------------------
-    */
-
-    const activityCanvas = document.getElementById('activityChart');
-
-    if (activityCanvas) {
-
-        const labels = @json($statusActivityLabels);
-
-        const completedData = @json($completedActivity);
-
-        const pendingData = @json($pendingActivity);
-
-        const revisionData = @json($revisionActivity);
-
-
-        const monthLabels = @json($activityMonthLabels);
-
-        const monthData = @json($activityMonthData);
-
-
-        const weekLabels = @json($activityWeekLabels);
-
-        const weekData = @json($activityWeekData);
-
-
-        const activityChart = new Chart(activityCanvas, {
-
-            type: 'line',
-
-            data: {
-
-                labels: labels,
-
-                datasets: [
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | GREEN — COMPLETED
-                    |--------------------------------------------------------------------------
-                    */
-
-                    {
-
-                        label: 'Completed',
-
-                        data: completedData,
-
-                        borderColor: '#22c55e',
-
-                        backgroundColor: 'rgba(34, 197, 94, 0.08)',
-
-                        borderWidth: 2,
-
-                        tension: 0.35,
-
-                        fill: false,
-
-                        pointRadius: 3,
-
-                        pointHoverRadius: 5
-
-                    },
-
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | YELLOW — PENDING APPROVAL
-                    |--------------------------------------------------------------------------
-                    */
-
-                    {
-
-                        label: 'Pending approval',
-
-                        data: pendingData,
-
-                        borderColor: '#eab308',
-
-                        backgroundColor: 'rgba(234, 179, 8, 0.08)',
-
-                        borderWidth: 2,
-
-                        tension: 0.35,
-
-                        fill: false,
-
-                        pointRadius: 3,
-
-                        pointHoverRadius: 5
-
-                    },
-
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | RED — REJECTED / NEEDS REVISION
-                    |--------------------------------------------------------------------------
-                    */
-
-                    {
-
-                        label: 'Rejected / Needs revision',
-
-                        data: revisionData,
-
-                        borderColor: '#ef4444',
-
-                        backgroundColor: 'rgba(239, 68, 68, 0.08)',
-
-                        borderWidth: 2,
-
-                        tension: 0.35,
-
-                        fill: false,
-
-                        pointRadius: 3,
-
-                        pointHoverRadius: 5
-
-                    }
-
-                ]
-
-            },
-
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                interaction: {
-
-                    intersect: false,
-
-                    mode: 'index'
-
-                },
-
-                plugins: {
-
-                    legend: {
-
-                        display: true,
-
-                        position: 'bottom',
-
-                        labels: {
-
-                            usePointStyle: true,
-
-                            pointStyle: 'circle',
-
-                            padding: 16,
-
-                            font: {
-                                size: 11
-                            }
-
-                        }
-
-                    }
-
-                },
-
-
-                scales: {
-
-                    x: {
-
-                        grid: {
-                            display: false
-                        },
-
-                        ticks: {
-
-                            font: {
-                                size: 11
-                            },
-
-                            color: '#9ca3af'
-
-                        }
-
-                    },
-
-
-                    y: {
-
-                        beginAtZero: true,
-
-                        ticks: {
-
-                            precision: 0,
-
-                            color: '#9ca3af',
-
-                            font: {
-                                size: 11
-                            }
-
-                        },
-
-                        grid: {
-
-                            color: '#f3f4f6'
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        });
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | PERIOD SELECTOR
-        |--------------------------------------------------------------------------
-        */
-
-        const activityPeriod =
-            document.getElementById('activityPeriod');
-
-
-        if (activityPeriod) {
-
-            activityPeriod.addEventListener('change', function () {
-
-                /*
-                |--------------------------------------------------------------
-                | LAST 6 WEEKS
-                |--------------------------------------------------------------
-                */
-
-                if (this.value === 'weeks') {
-
-                    activityChart.data.labels = weekLabels;
-
-                    activityChart.data.datasets[0].data = weekData;
-
-                    /*
-                    | No weekly pending/revision arrays currently exist
-                    | in the controller, so hide those lines.
-                    */
-
-                    activityChart.data.datasets[1].data = [];
-
-                    activityChart.data.datasets[2].data = [];
-
-
-                /*
-                |--------------------------------------------------------------
-                | LAST 6 MONTHS
-                |--------------------------------------------------------------
-                */
-
-                } else {
-
-                    activityChart.data.labels = monthLabels;
-
-                    activityChart.data.datasets[0].data = monthData;
-
-                    /*
-                    | Restore daily status lines when switching back.
-                    */
-
-                    activityChart.data.datasets[1].data = pendingData;
-
-                    activityChart.data.datasets[2].data = revisionData;
-
-                }
-
-
-                activityChart.update();
-
-            });
-
-        }
-
-    }
-
-});
-
-</script>
-
+    @include('partials.dashboard-charts')
 </x-app-layout>

@@ -210,7 +210,7 @@
                                             <div
                                                 class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-100"
                                             >
-                                                <i class="ti ti-user text-sm text-gray-500"></i>
+                                                <x-person-initials :person="$job->creator" />
                                             </div>
 
                                             <div class="min-w-0">
@@ -244,7 +244,7 @@
 
                                     <td class="p-4">
 
-                                        {{ $job->vehicle?->make }}
+                                        {{ $job->vehicle?->display_name }}
 
                                         <div class="text-xs text-gray-400">
                                             {{ $job->vehicle?->plate_number }}
@@ -503,7 +503,7 @@
 
                                                                         <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100">
 
-                                                                            <i class="ti ti-user text-lg text-gray-500"></i>
+                                                                            <x-person-initials :person="$job->customer" />
 
                                                                         </div>
 
@@ -565,7 +565,7 @@
                                                                         </p>
 
                                                                         <p class="mt-1 text-sm font-medium">
-                                                                            {{ $job->vehicle?->make ?: '—' }}
+                                                                            {{ $job->vehicle?->display_name ?: '—' }}
                                                                         </p>
 
                                                                     </div>                                                                    
@@ -601,9 +601,10 @@
 
                                                                 <div class="mt-3 overflow-hidden rounded-xl border border-gray-200">
 
+                                                                    <x-paged-list :count="$job->services->count()" label="Services">
                                                                     @forelse ($job->services as $service)
 
-                                                                        <div
+                                                                        <div x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}"
                                                                             class="flex items-center justify-between gap-4 border-b border-gray-100 px-4 py-3 last:border-0"
                                                                         >
 
@@ -638,6 +639,7 @@
                                                                         </div>
 
                                                                     @endforelse
+                                                                    </x-paged-list>
 
 
                                                                     {{-- SERVICE TOTAL --}}
@@ -728,9 +730,10 @@
 
                                                                 <div class="mt-3 space-y-2">
 
+                                                                    <x-paged-list :count="$job->assignments->count()" label="Assigned mechanics">
                                                                     @forelse ($job->assignments as $assignment)
 
-                                                                        <div
+                                                                        <div x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}"
                                                                             class="flex items-center gap-3 rounded-lg border border-gray-200 px-4 py-3"
                                                                         >
 
@@ -780,6 +783,7 @@
                                                                         </div>
 
                                                                     @endforelse
+                                                                    </x-paged-list>
 
                                                                 </div>
 
@@ -801,9 +805,10 @@
 
                                                                     <div class="mt-3 space-y-2">
 
+                                                                        <x-paged-list :count="$job->approvals->count()" label="Approval history">
                                                                         @foreach ($job->approvals->sortByDesc('id') as $approval)
 
-                                                                            <div
+                                                                            <div x-show="listPage === {{ intdiv($loop->index, 5) + 1 }}"
                                                                                 class="rounded-lg border border-gray-200 p-4"
                                                                             >
 
@@ -850,6 +855,7 @@
                                                                             </div>
 
                                                                         @endforeach
+                                                                        </x-paged-list>
 
                                                                     </div>
 
@@ -930,9 +936,7 @@
                 {{-- PAGINATION --}}
                 {{-- ================================================= --}}
 
-                <div class="mt-5">
-                    {{ $jobs->links() }}
-                </div>
+                <x-list-pagination :paginator="$jobs" />
 
             </main>
 

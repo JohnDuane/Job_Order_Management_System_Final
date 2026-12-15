@@ -180,7 +180,7 @@
 
 
                                     <p class="text-xs text-gray-500 mt-1">
-                                        {{ $job->vehicle->make }}
+                                        {{ $job->vehicle->display_name }}
                                         ·
                                         {{ $job->vehicle->plate_number }}
                                     </p>
@@ -250,15 +250,7 @@
 
 
                 {{-- Pagination --}}
-                @if($jobs->hasPages())
-
-                    <div class="mt-8">
-
-                        {{ $jobs->links() }}
-
-                    </div>
-
-                @endif
+                <x-list-pagination :paginator="$jobs" />
 
             </main>
 
