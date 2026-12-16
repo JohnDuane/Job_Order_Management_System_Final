@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Vehicle history</x-slot>
+
     <div class="min-h-screen bg-white text-gray-900 lg:flex">
         <x-admin-sidebar />
 

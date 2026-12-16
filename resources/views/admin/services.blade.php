@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Services</x-slot>
+
 
     <div class="min-h-screen bg-white text-gray-900">
 

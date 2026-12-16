@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Needs Revision</x-slot>
+
 
     <div class="min-h-screen text-gray-900">
 

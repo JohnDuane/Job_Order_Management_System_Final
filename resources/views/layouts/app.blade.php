@@ -7,7 +7,7 @@
 
         @include('partials.favicon')
 
-        <title>{{ config('app.name', 'BSA Auto Repair Shop') }}</title>
+        <title>{{ $title ?? 'BSA Auto Repair Shop' }}</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -47,7 +47,7 @@
                 {{ $slot }}
             </main>
 
-            <x-flash-modals />
+            <x-flash-modals :reassigned-codes="$reassignedCodes" />
         </div>
     </body>
 </html>

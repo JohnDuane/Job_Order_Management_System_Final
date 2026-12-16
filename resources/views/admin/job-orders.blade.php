@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Job orders</x-slot>
+
 
     <div class="min-h-screen bg-white text-gray-900">
 
@@ -12,10 +14,12 @@
                 class="min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8"
                 x-data="{
                     viewOpen: false,
-                    selectedJob: null
+                    selectedJob: null,
+                    selectedJobStatus: null
                 }"
                 @open-job-modal.window="
                     selectedJob = $event.detail.id;
+                    selectedJobStatus = $event.detail.status;
                     viewOpen = true;
                 "
             >
@@ -287,7 +291,7 @@
 
                                         <button
                                             type="button"
-                                            @click="$dispatch('open-job-modal', { id: {{ $job->job_order_id }} })"
+                                            @click="$dispatch('open-job-modal', { id: {{ $job->job_order_id }}, status: '{{ $job->status }}' })"
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
                                         >
 
@@ -946,8 +950,10 @@
                                 Close
                             </button>
 
-                            {{-- Print --}}
+                            {{-- Print (Completed / Finished Job Orders Only) --}}
                             <a
+                                x-show="selectedJobStatus === 'completed'"
+                                x-cloak
                                 :href="'{{ url('/admin/job-orders') }}/' + selectedJob + '/pdf'"
                                 target="_blank"
                                 class="inline-flex items-center gap-2 rounded-lg bg-black px-4 py-2.5

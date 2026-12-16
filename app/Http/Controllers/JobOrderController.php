@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Notifications\JobOrderReassigned;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +70,7 @@ class JobOrderController extends Controller
     public function edit(JobOrder $jobOrder): View
     {
         abort_unless(auth()->user()->isMechanic(), 403);
-        abort_unless($jobOrder->created_by === auth()->id(), 403);
+        abort_unless($jobOrder->created_by === auth()->id() && JobOrder::visibleToMechanic(auth()->user())->whereKey($jobOrder)->exists(), 403);
         abort_unless($jobOrder->status === 'needs_revision', 422);
 
         return view('mechanic.CJO', [
@@ -82,7 +83,7 @@ class JobOrderController extends Controller
     public function update(Request $request, JobOrder $jobOrder): RedirectResponse
     {
         abort_unless(auth()->user()->isMechanic(), 403);
-        abort_unless($jobOrder->created_by === auth()->id(), 403);
+        abort_unless($jobOrder->created_by === auth()->id() && JobOrder::visibleToMechanic(auth()->user())->whereKey($jobOrder)->exists(), 403);
         abort_unless(in_array($jobOrder->status, ['pending_approval', 'needs_revision'], true), 422);
 
         $data = $request->validate([
@@ -430,6 +431,10 @@ class JobOrderController extends Controller
         ]);
 
         DB::transaction(function () use ($jobOrder, $data) {
+            $creator = $jobOrder->creator;
+            $creatorStaffId = $creator?->staff?->getKey();
+            $wasAssignedToCreator = $creatorStaffId && $jobOrder->assignments()->where('staff_id', $creatorStaffId)->exists();
+
             $jobOrder->assignments()->delete();
             foreach (array_unique($data['staff_ids']) as $staffId) {
                 JobOrderAssignment::create([
@@ -441,6 +446,10 @@ class JobOrderController extends Controller
                 ]);
             }
             $jobOrder->update(['status' => 'assigned']);
+
+            if ($wasAssignedToCreator && $creator->isMechanic() && ! in_array($creatorStaffId, $data['staff_ids'])) {
+                $creator->notify(new JobOrderReassigned($jobOrder->getKey()));
+            }
         });
 
         return back()->with('success', $jobOrder->code.' was assigned successfully.');
@@ -448,8 +457,6 @@ class JobOrderController extends Controller
 
     public function mechanicOrders(Request $request): View
     {
-        $staff = Staff::where('user_id', auth()->id())->firstOrFail();
-
         $query = JobOrder::with([
             'customer',
             'vehicle',
@@ -457,16 +464,7 @@ class JobOrderController extends Controller
             'assignments.staff.user',
             'approvals.approvedBy',
         ])
-            ->where(function ($q) use ($staff) {
-
-                // Job orders created by the logged-in mechanic
-                $q->where('created_by', auth()->id())
-
-                    // OR job orders assigned to the logged-in mechanic
-                    ->orWhereHas('assignments', function ($assignment) use ($staff) {
-                        $assignment->where('staff_id', $staff->staff_id);
-                    });
-            })
+            ->visibleToMechanic($request->user())
             ->latest('job_order_id');
 
         $this->applyFilters($query, $request);
@@ -485,6 +483,7 @@ class JobOrderController extends Controller
             'approvals' => fn ($q) => $q->latest('id'),
         ])
             ->where('created_by', auth()->id())
+            ->visibleToMechanic($request->user())
             ->where('status', 'needs_revision');
 
         // Search (same logic as the other job order pages)
@@ -520,15 +519,7 @@ class JobOrderController extends Controller
         $base = JobOrder::query();
 
         if (auth()->user()->isMechanic()) {
-            $staff = Staff::where('user_id', auth()->id())->first();
-
-            $base->where(function ($q) use ($staff) {
-                $q->where('created_by', auth()->id());
-
-                if ($staff) {
-                    $q->orWhereHas('assignments', fn ($a) => $a->where('staff_id', $staff->staff_id));
-                }
-            });
+            $base->visibleToMechanic(auth()->user());
         }
 
         /*
@@ -644,6 +635,23 @@ class JobOrderController extends Controller
                                 "CONCAT(first_name, ' ', last_name) LIKE ?",
                                 ["%{$search}%"]
                             );
+
+                    });
+
+                });
+
+                /*
+                | Vehicle / Plate Number Search
+                */
+
+                $q->orWhereHas('vehicle', function ($vehicle) use ($search) {
+
+                    $vehicle->where(function ($vehicleQuery) use ($search) {
+
+                        $vehicleQuery
+                            ->where('plate_number', 'like', "%{$search}%")
+                            ->orWhere('make', 'like', "%{$search}%")
+                            ->orWhere('model', 'like', "%{$search}%");
 
                     });
 

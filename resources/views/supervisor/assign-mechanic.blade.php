@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Assign Mechanic</x-slot>
+
     <div class="min-h-screen bg-white text-gray-900">
         <div class="min-h-screen md:flex">
 

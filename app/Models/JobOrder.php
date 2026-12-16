@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -10,7 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class JobOrder extends Model
 {
     protected $table = 'Job_Order';
+
     protected $primaryKey = 'job_order_id';
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -30,6 +34,16 @@ class JobOrder extends Model
         'expected_empl_date' => 'date',
         'total_cost' => 'decimal:2',
     ];
+
+    #[Scope]
+    protected function visibleToMechanic(Builder $query, User $mechanic): void
+    {
+        $query->where(function (Builder $orders) use ($mechanic) {
+            $orders->where('created_by', $mechanic->getKey())
+                ->whereDoesntHave('assignments')
+                ->orWhereHas('assignments.staff', fn (Builder $staff) => $staff->where('user_id', $mechanic->getKey()));
+        });
+    }
 
     public function customer(): BelongsTo
     {
@@ -70,7 +84,7 @@ class JobOrder extends Model
 
     public function getCodeAttribute(): string
     {
-        return 'JO-' . str_pad((string) $this->job_order_id, 4, '0', STR_PAD_LEFT);
+        return 'JO-'.str_pad((string) $this->job_order_id, 4, '0', STR_PAD_LEFT);
     }
 
     public function latestApproval(): ?JobOrderApproval

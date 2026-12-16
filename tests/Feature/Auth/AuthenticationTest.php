@@ -9,7 +9,7 @@ test('login screen can be rendered', function () {
 });
 
 test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'mechanic', 'first_name' => 'Sam', 'last_name' => 'Cruz']);
 
     $response = $this->post('/login', [
         'email' => $user->email,
@@ -21,7 +21,7 @@ test('users can authenticate using the login screen', function () {
 });
 
 test('users can not authenticate with invalid password', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'mechanic', 'first_name' => 'Sam', 'last_name' => 'Cruz']);
 
     $this->post('/login', [
         'email' => $user->email,
@@ -32,10 +32,10 @@ test('users can not authenticate with invalid password', function () {
 });
 
 test('users can logout', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['role' => 'mechanic', 'first_name' => 'Sam', 'last_name' => 'Cruz']);
 
     $response = $this->actingAs($user)->post('/logout');
 
     $this->assertGuest();
-    $response->assertRedirect('/');
+    $response->assertRedirect(route('login'));
 });

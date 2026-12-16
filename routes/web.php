@@ -83,6 +83,7 @@ Route::middleware('auth')->group(function () {
 
 // FOR PDF
 Route::get('/admin/job-orders/{jobOrder}/pdf', [JobOrderPdfController::class, 'show'])
+    ->middleware('auth')
     ->name('admin.job-orders.pdf');
 
 require __DIR__.'/auth.php';

@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Dashboard</x-slot>
+
 
     <div class="min-h-screen text-gray-900">
 

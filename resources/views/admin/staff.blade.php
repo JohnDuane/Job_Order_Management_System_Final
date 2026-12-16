@@ -1,4 +1,6 @@
 <x-app-layout>
+    <x-slot name="title">Staff</x-slot>
+
 
 
     <div class="min-h-screen bg-white text-gray-900" x-data="staffTable()">
